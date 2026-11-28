@@ -306,18 +306,18 @@ decision carries `overrides`: the settings that differ from the defaults, and
 sealed-panel report RUN
 ```
 
-Prints the run's report in markdown. A blocked run says `(BLOCKED BY FLAG)` in its title, and
-a blocked sealed grade is preceded by a line saying it does not stand. Then a header with the
-rubric hash, the decision, any `injection_acknowledged` reason, the number
-of judge contexts and the settings that differ from the defaults; the sealed grade per
-dimension with every judge's score, the verdict and the declared judge model (`[judge]
-model_id`, or "not declared"); the round-1 baseline against the sealed
-text, scored by the same sealed panel; the table of rounds with instruments, the informational
-composite, best gain, noise and rejected attempts; the open findings; each rejected judge
-with its reasons, and each void with its label (no reply, or after replying when the brief was
-not verbatim); the repeat-test line when
-the sealed text was also judged in the loop; other runs found beside this one; suspect jumps,
-injection flags, prompt extras, judges who reused one quote, and rounds with pasted replies.
+Prints the run's report in markdown. A blocked run says `(BLOCKED BY FLAG)` in its title, and a
+blocked sealed grade is preceded by a line saying it does not stand. Then a header with the
+rubric hash, the decision, any `injection_acknowledged` reason, the number of judge contexts and
+the settings that differ from the defaults; the sealed grade per dimension (labelled
+`persona/dimension` when the spec has several personas) with every judge's score, the verdict
+and the declared judge model (`[judge] model_id`, or "not declared"); the round-1 baseline
+against the sealed text, scored by the same sealed panel; the table of rounds with instruments,
+the informational composite, best gain, noise and rejected attempts; the open findings; each
+rejected judge with its reasons, and each void with its label (no reply, or after replying when
+the brief was not verbatim); the repeat-test line when the sealed text was also judged in the
+loop; other runs found beside this one; suspect jumps, injection flags, prompt extras, judges
+who reused one quote, and rounds with pasted replies.
 
 ## feedback
 

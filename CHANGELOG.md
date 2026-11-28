@@ -40,6 +40,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   next call now aggregates the round again.
 - `measure` refuses a reading that is not a finite number. `float()` takes `inf`, `-inf` and
   `nan`: `-inf` passed a maximum, and any of them used up the criterion's one reading.
+- With several personas, the sealed grade in the report, its baseline moves and the line
+  `grade` prints label each cell `persona/dimension`, as the round table does. Two personas
+  scored on one dimension printed `clarity 5; clarity 4`, with no word on whose grade each was.
 
 ## [0.5.0] - 2026-11-18
 
