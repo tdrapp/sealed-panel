@@ -179,7 +179,8 @@ used in the run, a reply already recorded, a judge slot that already has a valid
 reply or void in a run with a judge command (the runner records those), a slot
 with `max_replacements + 1` attempts, a round already aggregated, a transcript whose prompt
 does not contain the whole brief, `--void` without `--transcript` or on a transcript without
-the brief id.
+the brief id, a transcript inside the run directory (the run holds only the files sealed-panel
+writes, so a file there is no proof; record it where the host wrote it).
 
 ## judge
 

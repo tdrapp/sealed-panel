@@ -131,6 +131,24 @@ class TestTranscriptRefusals:
         with pytest.raises(EvalError, match="never recorded"):
             aggregate_round(h.run, 1, False)
 
+    @pytest.mark.parametrize("where", ["rounds/r1", "transcripts"])
+    def test_a_transcript_inside_the_run_is_refused(self, h: Harness, where: str) -> None:
+        """A transcript saved beside the round files was recorded, then the scan read the
+        briefs and keys.json, which hold the brief ids, as unrecorded agents and refused a round
+        whose every judge was recorded. A file inside the run is no proof either: the run's
+        files are sealed-panel's, and the MCP server refuses a transcript root there."""
+        h.init()
+        h.brief(1, "cand")
+        meta = h.keys(1)["judges"][0]
+        raw = judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
+        brief = (round_dir(h.run, 1) / "brief_j1.md").read_text()
+        t = fake_transcript(h.run / where, "inside1", brief)
+        with pytest.raises(EvalError, match="inside the run"):
+            record_reply(h.run, 1, 1, "inside1", raw, False, "transcript", t)
+        with pytest.raises(EvalError, match="inside the run"):
+            record_reply(h.run, 1, 1, "inside1", "", False, "void", t, void=True)
+        assert not list(round_dir(h.run, 1).glob("out_j*.json"))
+
 
 class TestCutOffTranscripts:
     def record(self, h: Harness, agent: str, tail: str, middle: str = "") -> dict[str, Any]:

@@ -1981,6 +1981,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         'streak = [] if r["best_gain"] is None else',
         'streak = streak if r["best_gain"] is None else',
     ),
+    "transcript inside the run": (
+        REC,
+        "    if transcript.resolve().is_relative_to(run.resolve()):\n",
+        "    if False:\n",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",
