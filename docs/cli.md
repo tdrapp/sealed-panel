@@ -280,9 +280,10 @@ sealed panel never feeds a revision); a seat held by another call ("seat J is he
 call": a judge running, or a host `record` in progress); a sealed panel with a measured
 criterion not yet measured; a judge slot with no real attempt (a void never fills a seat: brief
 a fresh replacement on the same brief); an agent whose transcript (in a folder a recorded
-transcript came from) holds one of the round's brief ids but was never recorded; fewer than
-`min_valid_judges` valid judges for a persona, or verified scores for a dimension. A transcript
-folder that no longer exists is skipped.
+transcript came from; the run's own files are never read as agents, but in a folder inside the
+run that holds a recorded transcript) holds one of the round's brief ids but was never recorded;
+fewer than `min_valid_judges` valid judges for a persona, or verified scores for a dimension. A
+transcript folder that no longer exists is skipped.
 
 ## status
 

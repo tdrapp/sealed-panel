@@ -131,6 +131,34 @@ class TestTranscriptRefusals:
         with pytest.raises(EvalError, match="never recorded"):
             aggregate_round(h.run, 1, False)
 
+    def record_all(self, h: Harness, folder: Path) -> Path:
+        """Brief round 1 and record every judge from a transcript saved in `folder`."""
+        h.brief(1, "cand")
+        rdir = round_dir(h.run, 1)
+        for meta in h.keys(1)["judges"]:
+            raw = judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
+            agent = f"rec{meta['judge']}"
+            brief = (rdir / f"brief_j{meta['judge']}.md").read_text()
+            t = fake_transcript(folder, agent, brief)
+            assert record_reply(h.run, 1, meta["judge"], agent, raw, False, "transcript", t)["ok"]
+        return rdir
+
+    def test_transcripts_beside_the_run_aggregate(self, h: Harness) -> None:
+        """Transcripts saved next to the run (`--transcript judge.jsonl` from the run's parent,
+        as the skill shows): the scan listed the run's own files under that folder, and the
+        briefs and keys.json, which hold the brief ids, refused a round whose every judge was
+        recorded."""
+        h.init()
+        self.record_all(h, h.tmp)
+        assert aggregate_round(h.run, 1, False)["personas"]["coo"]["judges"] == [1, 2, 3]
+
+    def test_a_quiet_judge_beside_the_run_still_blocks(self, h: Harness) -> None:
+        h.init()
+        rdir = self.record_all(h, h.tmp)
+        fake_transcript(h.tmp, "hidden", (rdir / "brief_j1.md").read_text())
+        with pytest.raises(EvalError, match="never recorded: j1 hidden"):
+            aggregate_round(h.run, 1, False)
+
     @pytest.mark.parametrize("where", ["rounds/r1", "transcripts"])
     def test_a_transcript_inside_the_run_is_refused(self, h: Harness, where: str) -> None:
         """A transcript saved beside the round files was recorded, then the scan read the

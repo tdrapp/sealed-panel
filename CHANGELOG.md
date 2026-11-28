@@ -32,6 +32,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   recorded, then the scan for unrecorded agents read the briefs and `keys.json`, which hold the
   brief ids, as agents and refused a round whose every judge was recorded. A file in the run is
   no proof either, as the MCP server already holds for a transcript root.
+- The scan for unrecorded agents never reads the run's own files. With transcripts saved next
+  to the run (`--transcript judge.jsonl` from its parent, as the skill shows), the `agent-jsonl`
+  format listed that whole folder, run included, and the briefs and `keys.json`, which hold the
+  brief ids, refused a round whose every judge was recorded. A folder inside the run that holds
+  a recorded transcript is still scanned.
 - A transcript path is stored resolved. A relative `--transcript` was stored as given and read
   again from the directory `aggregate` ran in: from another directory the scan for unrecorded
   agents found no folder and let a judge kept quiet pass.

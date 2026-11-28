@@ -2002,6 +2002,7 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         '    return value if isinstance(value, str) else ""\n',
         "    return str(value)\n",
     ),
+    "run's own files scanned": (AGG, "if not _run_own(f, real, proofs)", "if f"),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",
