@@ -133,9 +133,11 @@ panel, the round-1 text rides along as a blind baseline when it differs from the
 
 Refused: a round number below 1, a round already briefed, a text already judged in this run, a
 round past `max_rounds`, a loop round after the loop stopped or after a seal, a second sealed
-panel, a control identical to the candidate, a text containing the item tag, a symbolic link
-on the round directory or its parent. A link on a file inside the round is replaced, never
-written through.
+panel, a sealed panel while a loop round is briefed and not aggregated, a loop round while the
+sealed panel is briefed and not aggregated (the loop and the sealed panel never overlap), a
+control identical to the candidate, a text containing the item tag, a symbolic link on the
+round directory or its parent. A link on a file inside the round is replaced, never written
+through.
 
 ## record
 
@@ -269,7 +271,8 @@ library's inbox; that is now `learning learn`.
 with a judge command, it first records the attempt of a runner that died as a void (see
 `judge`).
 
-Refused: a round already aggregated; a seat held by another call ("seat J is held by another
+Refused: a round already aggregated; a loop round once the run's sealed panel is briefed (a
+sealed panel never feeds a revision); a seat held by another call ("seat J is held by another
 call": a judge running, or a host `record` in progress); a sealed panel with a measured
 criterion not yet measured; a judge slot with no real attempt (a void never fills a seat: brief
 a fresh replacement on the same brief); an agent whose transcript (in a folder a recorded

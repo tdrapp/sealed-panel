@@ -1946,6 +1946,21 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         ":\n",
     ),
     "incomplete candidate kept": (SEAT, "    if missing:\n", "    if False:\n"),
+    "loop and sealed panel overlap": (
+        BRIEF,
+        "    if pending:\n        other = ",
+        "    if False:\n        other = ",
+    ),
+    "overlap checked on the same phase": (
+        BRIEF,
+        "briefed_rounds(run, not sealed)",
+        "briefed_rounds(run, sealed)",
+    ),
+    "loop aggregated after the seal": (
+        STEPS,
+        "    if not sealed and briefed_rounds(run, True):\n",
+        "    if False:\n",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",

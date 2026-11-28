@@ -12,7 +12,7 @@ from . import templates
 from .aggregate import aggregate
 from .brief import write_briefs
 from .errors import EvalError, PanelIncomplete
-from .ledger import results_by_judge
+from .ledger import briefed_rounds, results_by_judge
 from .model import RESULT_FILE, RoundResult, Spec
 from .record import round_keys
 from .report import write_feedback
@@ -100,6 +100,11 @@ def _aggregate_held(run: Path, rnd: int, sealed: bool) -> RoundResult:
         return stored
     if (rdir / "result.json").is_file():
         raise EvalError("this round is already aggregated: a round is aggregated once")
+    if not sealed and briefed_rounds(run, True):
+        raise EvalError(
+            "this run's sealed panel is briefed: a sealed panel never feeds a revision, so no loop "
+            "round is aggregated after it"
+        )
     keys = round_keys(rdir, rnd)
     by_judge = results_by_judge(rdir)
     entry = aggregate(spec, cfg, rdir, keys, by_judge, rnd, sealed)
