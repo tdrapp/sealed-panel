@@ -12,7 +12,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A reply with no verified candidate score on a dimension (its quote was not found) is
   rejected: it was valid, and two of them on one dimension left the round short of verified
   scores with every seat already filled, so no replacement could be recorded and the round could
-  never be aggregated. The judge is replaced on the same brief.
+  never be aggregated. The judge is replaced on the same brief. It costs: one candidate quote
+  not found now drops the whole judge and uses one of the slot's `max_replacements` (2 by
+  default), where it used to void that one score. A 0.5.0 run already stranded this way stays
+  stranded: its stored replies are still valid, so their seats take no replacement.
 - The loop and the sealed panel never overlap. The ledger holds only aggregated rounds, so a
   one-shot sealed panel could be briefed while loop round 1 was briefed and not aggregated, a
   loop round while the sealed panel was, and the loop round could then be aggregated, writing
@@ -24,7 +27,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   threshold was read from scores the judge never showed it read the item for.
 - A paired gain needs `min_valid_judges` judges with verified scores on both versions. One
   judge's difference became the panel's gain when the others' quotes on the previous version
-  were not found, and two such rounds could stop the loop as PLATEAU.
+  were not found, and two such rounds could stop the loop as PLATEAU. A 0.5.0 run continued
+  under this version keeps the `best_gain` its aggregated rounds stored, single-pair gains
+  included, and the plateau streak reads them as they are.
 - PLATEAU counts consecutive rounds only. The stop rule dropped the rounds with no paired gain
   before reading the last two, so gains of 0, none and 0 in rounds 2 to 4 stopped the loop as
   two low rounds running. A round with no paired gain now ends the streak.
