@@ -166,8 +166,10 @@ written: the final reply may be lost, and the text before it is not that reply).
 transcript only after the judge has returned: recording a file still being written stores a
 rejection, and the seat needs a replacement judge. Other unreadable lines are skipped and
 counted in the result as `unreadable_lines`. Scores above the severity cap are lowered to the
-cap. A quote that is not found voids that score. A judge that quoted the same words on every
-dimension of the candidate is noted for the report.
+cap. A quote that is not found voids that score, and a void score on the candidate rejects the
+judge ("the candidate has no verified score"): its seat is replaced, never left counting for
+nothing on that dimension. A judge that quoted the same words on every dimension of the
+candidate is noted for the report.
 
 Refused: a judge slot not in the round's `keys.json`, a round not briefed, an agent id already
 used in the run, a reply already recorded, a judge slot that already has a valid reply, any

@@ -7,6 +7,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A reply with no verified candidate score on a dimension (its quote was not found) is
+  rejected: it was valid, and two of them on one dimension left the round short of verified
+  scores with every seat already filled, so no replacement could be recorded and the round could
+  never be aggregated. The judge is replaced on the same brief.
+
 ## [0.5.0] - 2026-11-18
 
 0.5.0 is the hosts release. A judge's transcript is read by the adapter of its format, and two

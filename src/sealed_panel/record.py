@@ -18,7 +18,7 @@ from .model import RUNNER, Attempt, Proof, RoundKeys, Seat
 from .reply import check_output, extract_json
 from .rubric import dims_for
 from .run import load_frozen, refuse_older_run, run_config
-from .seat import calibrate, check_seat, check_void_cap, seat_lock
+from .seat import calibrate, check_seat, check_void_cap, require_candidate, seat_lock
 from .settings import Config
 from .store import dump_json, load_json, read_text, round_dir, under_run_lock
 from .text import normalise
@@ -305,6 +305,7 @@ def record_attempt(
             result = {"ok": False, "errors": [f"unparseable: {reason}"], "items": {}}
     if result["ok"]:
         calibrate(result, meta, spec)
+        require_candidate(result, dim_ids)
     result.update(
         {
             "reply_sha256": digest,

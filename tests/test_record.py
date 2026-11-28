@@ -191,3 +191,27 @@ class TestKnownGood:
         raw["items"][good_label]["dimensions"]["evidence"]["quote"] = "words that are not in it"
         r = record_reply(h.run, 1, meta["judge"], "kg1", json.dumps(raw), False)
         assert not r["ok"], "a 1 on the known-good behind a fake quote still counts"
+
+
+def _with_bad_quote(h: Harness, rnd: int, meta: dict[str, Any], role: str, dim: str) -> str:
+    """A calibrated reply whose quote on one cell of one item is not in that item."""
+    scores = {"candidate": FLAT, "control": BAD, "known_good": {"clarity": 5, "evidence": 5}}
+    raw = strip_fence(judge_json(meta, h.texts(rnd, meta), scores))
+    label = next(lbl for lbl, r in meta["key"].items() if r == role)
+    raw["items"][label]["dimensions"][dim]["quote"] = "words that are not in this item at all"
+    return json.dumps(raw)
+
+
+class TestIncompleteCandidate:
+    def test_a_reply_missing_a_verified_candidate_score_is_replaced(self, ready: Harness) -> None:
+        """Two judges voiding the same candidate dimension left one verified score, and the
+        seats, already valid, refused every replacement: the round could never aggregate."""
+        ready.brief(1, "cand")
+        metas = ready.keys(1)["judges"]
+        for meta in metas[:2]:
+            raw = _with_bad_quote(ready, 1, meta, "candidate", "evidence")
+            r = record_reply(ready.run, 1, meta["judge"], f"inc{meta['judge']}", raw, False)
+            assert not r["ok"], "a reply without a verified candidate score is not valid"
+            assert any("candidate has no verified score" in e for e in r["errors"])
+        ready.answer(1, {"candidate": FLAT, "control": BAD})
+        assert aggregate_round(ready.run, 1, False)["personas"]["coo"]["judges"] == [1, 2, 3]

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from conftest import BAD, FLAT, Harness, judge_json, strip_fence
-from sealed_panel.errors import EvalError
+from sealed_panel.errors import EvalError, PanelIncomplete
 from sealed_panel.measure import record_measurement
 from sealed_panel.record import record_reply
 from sealed_panel.reply import check_output
@@ -83,19 +83,24 @@ class TestCalibrationBoundaries:
 
 
 class TestAggregateGuards:
-    def test_each_dimension_needs_enough_verified_scores(self, h: Harness) -> None:
+    def test_each_dimension_needs_enough_verified_scores(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Replies recorded before a missing candidate score discarded the judge (0.5.0 and
+        earlier) may lack one: aggregation still counts the verified scores per dimension."""
+        monkeypatch.setattr("sealed_panel.record.require_candidate", lambda *_: None)
         h.init()
         h.brief(1, "cand")
         for n, meta in enumerate(h.keys(1)["judges"], start=1):
             raw = strip_fence(
                 judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
             )
-            if n > 1:  # one bad quote in four keeps the judge, but voids its evidence score
+            if n > 1:  # one bad quote in four voids its evidence score
                 label = next(lbl for lbl, role in meta["key"].items() if role == "candidate")
                 raw["items"][label]["dimensions"]["evidence"]["quote"] = "words that are not there"
             r = record_reply(h.run, 1, meta["judge"], f"v{n}", json.dumps(raw), False)
             assert r["ok"], r["errors"]
-        with pytest.raises(EvalError, match="fewer than 2 verified candidate scores"):
+        with pytest.raises(PanelIncomplete, match="fewer than 2 verified candidate scores"):
             aggregate_round(h.run, 1, False)
 
 

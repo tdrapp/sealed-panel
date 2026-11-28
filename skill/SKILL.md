@@ -224,7 +224,7 @@ texts: the user library is private.
 | The author scores its own text, in any form | Not given. Run the panel, or say no grade exists yet. |
 | The rubric or the configuration is edited mid-run | Every command refuses; start a new run. |
 | Control above 2 or known-good below 4 (judge's mean) | Judge discarded; brief a replacement on the same brief. |
-| A quote not in the item, or a string of tiny fragments | That score is void; more than a third void discards the judge. |
+| A quote not in the item, or a string of tiny fragments | That score is void; more than a third void, or one on the candidate, discards the judge. |
 | A second reply for a judge, a reply recorded twice, a late judge, a second aggregation | Refused. |
 | Sealing while CONTINUE, a second sealed panel, a loop round after a seal | Refused. |
 | An agent briefed but not recorded; a transcript whose prompt is not the whole brief | Aggregation or recording refused. Record a judge that never replied with `--void`. |

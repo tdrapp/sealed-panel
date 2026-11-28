@@ -1945,6 +1945,7 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         " and not (run / RESULT_FILE).exists():\n",
         ":\n",
     ),
+    "incomplete candidate kept": (SEAT, "    if missing:\n", "    if False:\n"),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",

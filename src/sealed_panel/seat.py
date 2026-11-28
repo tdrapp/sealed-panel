@@ -46,6 +46,25 @@ def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
         )
 
 
+def require_candidate(result: Attempt, dim_ids: list[str]) -> None:
+    """Discard a judge with no verified candidate score on a dimension: a seat it filled would
+    count for nothing there, and two such seats on one dimension leave the panel short with no
+    seat left to replace.
+
+    Args:
+        result: The judge's checked reply.
+        dim_ids: The dimensions its persona is scored on.
+    """
+    scores = result["items"].get("candidate", no_item()).get("scores", {})
+    missing = [did for did in dim_ids if did not in scores]
+    if missing:
+        result["ok"] = False
+        result["errors"].append(
+            f"the candidate has no verified score on {', '.join(missing)}: its quote was not "
+            "found; brief a replacement on the same brief file"
+        )
+
+
 def check_void_cap(judge: int, prior: list[Attempt]) -> None:
     """Refuse a further void on a slot that already has MAX_VOIDS of them."""
     voids = [r for r in prior if r.get("void")]

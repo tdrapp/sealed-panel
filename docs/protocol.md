@@ -71,7 +71,8 @@ setting that differs from the defaults is printed next to the grade.
   being rationalised after the fact.
 - **The quote is checked by code.** Typography, markdown marks, whitespace and case are
   normalised, and an ellipsis may join fragments of the same item in order. A quote that is
-  not in the item voids that score; more than a third of void quotes discard the judge.
+  not in the item voids that score; more than a third of void quotes discard the judge, and so
+  does a void score on the candidate, which leaves its seat with nothing on that dimension.
 - **A severity per dimension.** A reviewer asked for flaws always finds one, and a reviewer
   that finds a flaw sometimes approves anyway. So each dimension carries the severity of its
   worst flaw: blocking caps the score at 3, material at 4, and a 5 needs cosmetic or none. The
