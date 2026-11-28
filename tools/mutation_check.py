@@ -1982,8 +1982,8 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
     ),
     "transcript stored as given": (
         REC,
-        "    transcript = transcript.resolve()\n    t = read_transcript",
-        "    t = read_transcript",
+        "    transcript = transcript.resolve()\n    _refuse_among_run_files(",
+        "    _refuse_among_run_files(",
     ),
     "non-finite reading accepted": (MEASURE, "    if not math.isfinite(num):\n", "    if False:\n"),
     "sealed grade cells unlabelled": (REPORT, "    many = len(grade) > 1\n", "    many = False\n"),
@@ -2002,6 +2002,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         AGG,
         "    return not any(f.resolve().is_relative_to(d)",
         "    return True or not any(f.resolve().is_relative_to(d)",
+    ),
+    "transcript among the run files accepted": (
+        REC,
+        "    if folder == real or any(folder.is_relative_to(real / g) for g in RUN_FILE_FOLDERS):\n",
+        "    if False:\n",
     ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",

@@ -38,6 +38,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   format listed that whole folder, run included, and the briefs and `keys.json`, which hold the
   brief ids, refused a round whose every judge was recorded. A folder inside the run that holds
   a recorded transcript is still scanned.
+- `record` refuses a transcript in the run directory itself or under its `rounds/` or
+  `sealed/`. One stored there was recorded valid, then the scan read the briefs beside it as
+  agents and refused the round for good, while the seat, already valid, refused every
+  replacement: the round, or for the sealed panel the run, was lost. `RUN/transcripts/` and any
+  folder outside the run are accepted.
 - A transcript path is stored resolved. A relative `--transcript` was stored as given and read
   again from the directory `aggregate` ran in: from another directory the scan for unrecorded
   agents found no folder and let a judge kept quiet pass.

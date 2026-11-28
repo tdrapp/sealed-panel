@@ -215,6 +215,23 @@ def transcript_refusals(t: Transcript) -> list[str]:
     return errors
 
 
+# The run's own folders: the briefs and keys.json in them hold the brief ids.
+RUN_FILE_FOLDERS = ("rounds", "sealed")
+
+
+def _refuse_among_run_files(transcript: Path, run: Path) -> None:
+    """Refuse a transcript in the run directory itself or under its rounds/ or sealed/: the
+    scan for unrecorded agents reads the folder a recorded transcript lies in, and there it
+    would read the briefs, which hold the brief ids, as agents and refuse the round for good,
+    with the seat already filled."""
+    folder, real = transcript.parent, run.resolve()
+    if folder == real or any(folder.is_relative_to(real / g) for g in RUN_FILE_FOLDERS):
+        raise EvalError(
+            f"the transcript {transcript} lies among the run's own files: store it in "
+            "RUN/transcripts/ or outside the run, where the scan reads no brief"
+        )
+
+
 def _read_proof(
     rdir: Path, judge: int, transcript: Path | None, void: bool, cfg: Config
 ) -> tuple[Transcript | None, int]:
@@ -225,6 +242,7 @@ def _read_proof(
     if transcript is None:
         return None, 0
     transcript = transcript.resolve()
+    _refuse_among_run_files(transcript, rdir.parent.parent)
     t = read_transcript(transcript, cfg)
     if void:
         return t, 0

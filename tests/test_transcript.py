@@ -172,6 +172,35 @@ class TestTranscriptRefusals:
         with pytest.raises(EvalError, match="never recorded: j1 hidden"):
             aggregate_round(h.run, 1, False)
 
+    @pytest.mark.parametrize(
+        ("where", "sealed"),
+        [
+            (".", False),
+            ("rounds", False),
+            ("rounds/r1", False),
+            ("sealed", True),
+            ("sealed/r1", True),
+        ],
+    )
+    def test_a_transcript_among_the_run_files_is_refused(
+        self, h: Harness, where: str, sealed: bool
+    ) -> None:
+        """A transcript in the run directory itself or under rounds/ or sealed/ was recorded
+        valid, then the scan read the briefs beside it as agents and refused the round for
+        good, while the seat, already valid, refused every replacement."""
+        h.init()
+        h.brief(1, "cand", sealed=sealed)
+        rdir = round_dir(h.run, 1, sealed)
+        meta = h.keys(1, sealed)["judges"][0]
+        scores = {"candidate": FLAT, "control": BAD, "baseline": FLAT}
+        raw = judge_json(meta, h.texts(1, meta, sealed), scores)
+        t = fake_transcript(h.run / where, "among1", (rdir / "brief_j1.md").read_text())
+        with pytest.raises(EvalError, match="RUN/transcripts/"):
+            record_reply(h.run, 1, 1, "among1", raw, sealed, "transcript", t)
+        with pytest.raises(EvalError, match="RUN/transcripts/"):
+            record_reply(h.run, 1, 1, "among1", "", sealed, "void", t, void=True)
+        assert not list(rdir.glob("out_j*.json"))
+
     def test_a_relative_transcript_is_scanned_from_any_directory(
         self, h: Harness, monkeypatch: pytest.MonkeyPatch
     ) -> None:
