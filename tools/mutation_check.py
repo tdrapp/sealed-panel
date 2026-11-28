@@ -88,7 +88,7 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         "if not isinstance(s, int) or",
     ),
     "unknown severity accepted": (REPLY, "if sev not in cfg.severities:", "if False:"),
-    "empty reasoning accepted": (REPLY, 'if not str(d.get("reasoning", "")).strip():', "if False:"),
+    "empty reasoning accepted": (REPLY, 'if not _text(d.get("reasoning")).strip():', "if False:"),
     "severity cap off": (REPLY, "if s > caps[sev]:", "if False:"),
     "blocking cap 4": (DEFAULTS, "blocking = 3,", "blocking = 4,"),
     "bad-quote share loosened": (DEFAULTS, 'max_bad_share = "1/3"', 'max_bad_share = "1/2"'),
@@ -1996,6 +1996,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         BRIEF,
         '    if texts.get("known_good") == texts["control"]:\n',
         "    if False:\n",
+    ),
+    "reasoning that is not text accepted": (
+        REPLY,
+        '    return value if isinstance(value, str) else ""\n',
+        "    return str(value)\n",
     ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",

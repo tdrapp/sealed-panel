@@ -732,8 +732,7 @@ class TestHostileReplies:
             for item in reply["items"].values():
                 item["retell"] = {"x": [1]}
                 item["weakest_point"] = {"text": {"a": 1}, "dimension": ["clarity"], "quote": 7}
-                for cell in item["dimensions"].values():
-                    cell["reasoning"] = ["nested", {"a": 1}]
+                # A reasoning that is not text rejects the judge (test_reasoning_must_be_text).
             record_reply(h.run, 1, meta["judge"], f"odd{meta['judge']}", json.dumps(reply), True)
         aggregate_round(h.run, 1, True)
         assert "Grade (sealed panel)" in render_report(h.run)

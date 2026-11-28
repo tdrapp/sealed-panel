@@ -45,6 +45,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   scored on one dimension printed `clarity 5; clarity 4`, with no word on whose grade each was.
 - `brief` refuses a known-good identical to the control once normalised. No judge scoring
   consistently could pass that brief, and the run blamed the judges and asked for replacements.
+- A reasoning that is not text (`null`, a list, an object, a number) is refused as missing. Its
+  string form is not blank, so the check let a score through without the rationale the brief
+  asks for.
 
 ## [0.5.0] - 2026-11-18
 

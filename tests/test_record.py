@@ -174,6 +174,13 @@ class TestCheckOutput:
         out = {"items": {"A": {"dimensions": dims}}}
         assert not check_output(out, {"A": "candidate"}, SOURCE, list("abcde"))["ok"]
 
+    @pytest.mark.parametrize("reasoning", [None, [], {}, 0, "   "])
+    def test_reasoning_must_be_text(self, reasoning: Any) -> None:
+        """str() made JSON null, [] and {} nonblank reasonings: a score without its rationale."""
+        out = {"items": {"A": {"dimensions": {"a": {**cell(), "reasoning": reasoning}}}}}
+        r = check_output(out, {"A": "candidate"}, SOURCE, ["a"])
+        assert not r["ok"] and r["errors"] == ["item A/a: reasoning missing"]
+
     def test_cosmetic_severity_keeps_a_five(self) -> None:
         out = {"items": {"A": {"dimensions": {"a": cell(severity="cosmetic", score=5)}}}}
         r = check_output(out, {"A": "candidate"}, SOURCE, ["a"])
