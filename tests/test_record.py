@@ -215,3 +215,23 @@ class TestIncompleteCandidate:
             assert any("candidate has no verified score" in e for e in r["errors"])
         ready.answer(1, {"candidate": FLAT, "control": BAD})
         assert aggregate_round(ready.run, 1, False)["personas"]["coo"]["judges"] == [1, 2, 3]
+
+
+class TestCalibrationEvidence:
+    @pytest.mark.parametrize(
+        ("role", "why"),
+        [("control", "the control has no verified score"), ("known_good", "known-good has no")],
+    )
+    def test_a_calibration_item_needs_a_verified_score(
+        self, ready: Harness, role: str, why: str
+    ) -> None:
+        """Every quote on the control (or the known-good) not found, two in six, stays within
+        the bad-quote share: the threshold was read from scores with no quote behind them."""
+        ready.brief(1, "cand", good=True)
+        meta = ready.keys(1)["judges"][0]
+        raw = json.loads(_with_bad_quote(ready, 1, meta, role, "clarity"))
+        label = next(lbl for lbl, r in meta["key"].items() if r == role)
+        raw["items"][label]["dimensions"]["evidence"]["quote"] = "nor are these words in it"
+        r = record_reply(ready.run, 1, meta["judge"], f"cal-{role}", json.dumps(raw), False)
+        assert not r["ok"], f"a {role} with no verified score calibrates nothing"
+        assert any(why in e for e in r["errors"]), r["errors"]

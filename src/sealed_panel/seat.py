@@ -17,10 +17,17 @@ from .store import locked
 MAX_VOIDS = 3
 
 
+def _verified(result: Attempt, role: str) -> bool:
+    """Whether the judge's item of this role holds at least one score whose quote was found."""
+    return bool(result["items"].get(role, no_item()).get("scores"))
+
+
 def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
-    """Discard a judge whose control is too high or whose known-good is too low."""
+    """Discard a judge whose control is too high or whose known-good is too low, or that has no
+    verified score on either: the thresholds read the raw scores, so that a quote not found never
+    hides a score, but only from an item the judge was shown to have read."""
     ctrl = result["items"].get("control", no_item()).get("raw_scores", {})
-    if not ctrl:
+    if not _verified(result, "control"):
         result["ok"] = False
         result["errors"].append("the control has no verified score")
     else:
@@ -34,6 +41,9 @@ def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
             )
     good = result["items"].get("known_good", no_item()).get("raw_scores", {})
     has_good = "known_good" in meta["key"].values()
+    if result["ok"] and has_good and not _verified(result, "known_good"):
+        result["ok"] = False
+        result["errors"].append("the known-good has no verified score: its quotes were not found")
     if (
         result["ok"]
         and has_good

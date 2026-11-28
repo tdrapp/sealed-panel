@@ -18,6 +18,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   loop round while the sealed panel was, and the loop round could then be aggregated, writing
   revision findings, after the sealed grade. `brief` now refuses either phase while the other
   has a round pending, and `aggregate` refuses a loop round once the sealed panel is briefed.
+- A judge with no verified score on the control, or on the known-good, is rejected. Their
+  thresholds read every score, a quote not found included, so that a bad quote never hides a
+  score; but with every quote of one item missing, still within the bad-quote share, the
+  threshold was read from scores the judge never showed it read the item for.
 
 ## [0.5.0] - 2026-11-18
 

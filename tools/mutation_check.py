@@ -1961,6 +1961,16 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         "    if not sealed and briefed_rounds(run, True):\n",
         "    if False:\n",
     ),
+    "control needs no verified score": (
+        SEAT,
+        '    if not _verified(result, "control"):\n',
+        "    if not ctrl:\n",
+    ),
+    "known-good needs no verified score": (
+        SEAT,
+        'if result["ok"] and has_good and not _verified(result, "known_good"):',
+        "if False:",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",
