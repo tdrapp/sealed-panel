@@ -220,18 +220,11 @@ def _read_proof(
 ) -> tuple[Transcript | None, int]:
     """The judge's transcript, read by the adapter of the run's transcript format, and how
     many characters its prompt holds beyond the brief. A prompt without the whole brief is
-    refused, except for a void, which only shows the agent never answered. A transcript inside
-    the run is refused: the run holds only the files sealed-panel writes, so one there is no
-    proof, and the scan for unrecorded agents would read the round's own files beside it. The
-    path is resolved: the scan reads it again from whatever directory `aggregate` runs in."""
+    refused, except for a void, which only shows the agent never answered. The path is
+    resolved: the scan reads it again from whatever directory `aggregate` runs in."""
     if transcript is None:
         return None, 0
-    run, transcript = rdir.parent.parent, transcript.resolve()
-    if transcript.is_relative_to(run.resolve()):
-        raise EvalError(
-            f"the transcript {transcript} is inside the run {run}: the run holds only the files "
-            "sealed-panel writes; record the transcript where the host wrote it"
-        )
+    transcript = transcript.resolve()
     t = read_transcript(transcript, cfg)
     if void:
         return t, 0

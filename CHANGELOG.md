@@ -28,10 +28,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - PLATEAU counts consecutive rounds only. The stop rule dropped the rounds with no paired gain
   before reading the last two, so gains of 0, none and 0 in rounds 2 to 4 stopped the loop as
   two low rounds running. A round with no paired gain now ends the streak.
-- `record` refuses a transcript inside the run directory. One saved beside the round files was
-  recorded, then the scan for unrecorded agents read the briefs and `keys.json`, which hold the
-  brief ids, as agents and refused a round whose every judge was recorded. A file in the run is
-  no proof either, as the MCP server already holds for a transcript root.
 - The scan for unrecorded agents never reads the run's own files. With transcripts saved next
   to the run (`--transcript judge.jsonl` from its parent, as the skill shows), the `agent-jsonl`
   format listed that whole folder, run included, and the briefs and `keys.json`, which hold the

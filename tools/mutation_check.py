@@ -1980,15 +1980,10 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         'streak = [] if r["best_gain"] is None else',
         'streak = streak if r["best_gain"] is None else',
     ),
-    "transcript inside the run": (
-        REC,
-        "    if transcript.is_relative_to(run.resolve()):\n",
-        "    if False:\n",
-    ),
     "transcript stored as given": (
         REC,
-        "    run, transcript = rdir.parent.parent, transcript.resolve()\n",
-        "    run, transcript = rdir.parent.parent, transcript\n",
+        "    transcript = transcript.resolve()\n    t = read_transcript",
+        "    t = read_transcript",
     ),
     "non-finite reading accepted": (MEASURE, "    if not math.isfinite(num):\n", "    if False:\n"),
     "sealed grade cells unlabelled": (REPORT, "    many = len(grade) > 1\n", "    many = False\n"),
@@ -2003,6 +1998,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         "    return str(value)\n",
     ),
     "run's own files scanned": (AGG, "if not _run_own(f, real, proofs)", "if f"),
+    "transcript folder inside the run not scanned": (
+        AGG,
+        "    return not any(f.resolve().is_relative_to(d)",
+        "    return True or not any(f.resolve().is_relative_to(d)",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",

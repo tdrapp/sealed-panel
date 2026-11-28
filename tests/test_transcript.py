@@ -159,23 +159,18 @@ class TestTranscriptRefusals:
         with pytest.raises(EvalError, match="never recorded: j1 hidden"):
             aggregate_round(h.run, 1, False)
 
-    @pytest.mark.parametrize("where", ["rounds/r1", "transcripts"])
-    def test_a_transcript_inside_the_run_is_refused(self, h: Harness, where: str) -> None:
-        """A transcript saved beside the round files was recorded, then the scan read the
-        briefs and keys.json, which hold the brief ids, as unrecorded agents and refused a round
-        whose every judge was recorded. A file inside the run is no proof either: the run's
-        files are sealed-panel's, and the MCP server refuses a transcript root there."""
+    def test_transcripts_in_a_folder_inside_the_run_aggregate(self, h: Harness) -> None:
+        """`RUN/transcripts/` is a folder the scan reads, the run's other files left out."""
         h.init()
-        h.brief(1, "cand")
-        meta = h.keys(1)["judges"][0]
-        raw = judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
-        brief = (round_dir(h.run, 1) / "brief_j1.md").read_text()
-        t = fake_transcript(h.run / where, "inside1", brief)
-        with pytest.raises(EvalError, match="inside the run"):
-            record_reply(h.run, 1, 1, "inside1", raw, False, "transcript", t)
-        with pytest.raises(EvalError, match="inside the run"):
-            record_reply(h.run, 1, 1, "inside1", "", False, "void", t, void=True)
-        assert not list(round_dir(h.run, 1).glob("out_j*.json"))
+        self.record_all(h, h.run / "transcripts")
+        assert aggregate_round(h.run, 1, False)["personas"]["coo"]["judges"] == [1, 2, 3]
+
+    def test_a_quiet_judge_in_a_folder_inside_the_run_still_blocks(self, h: Harness) -> None:
+        h.init()
+        rdir = self.record_all(h, h.run / "transcripts")
+        fake_transcript(h.run / "transcripts", "hidden", (rdir / "brief_j1.md").read_text())
+        with pytest.raises(EvalError, match="never recorded: j1 hidden"):
+            aggregate_round(h.run, 1, False)
 
     def test_a_relative_transcript_is_scanned_from_any_directory(
         self, h: Harness, monkeypatch: pytest.MonkeyPatch
