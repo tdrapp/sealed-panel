@@ -108,11 +108,11 @@ def _aggregate_held(run: Path, rnd: int, sealed: bool) -> RoundResult:
     keys = round_keys(rdir, rnd)
     by_judge = results_by_judge(rdir)
     entry = aggregate(spec, cfg, rdir, keys, by_judge, rnd, sealed)
+    if not sealed:  # before the round's result, which marks it aggregated: a failed write
+        write_feedback(run, entry)  # leaves a round the next call aggregates again
     dump_json(rdir / "result.json", entry)
     if sealed:  # derived from the round files, so written after the round's own result
         write_result(run)
-    if not sealed:
-        write_feedback(run, entry)
     return entry
 
 

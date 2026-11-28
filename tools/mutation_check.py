@@ -842,9 +842,8 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
     ),
     "learning called by aggregate": (
         STEPS,
-        "        write_feedback(run, entry)\n    return entry",
-        "        write_feedback(run, entry)\n"
-        "    else:\n"
+        "        write_result(run)\n    return entry",
+        "        write_result(run)\n"
         '        __import__("sealed_panel.learning.learn", fromlist=["x"]).learn_after_seal(\n'
         '            run, __import__("sealed_panel.templates", fromlist=["x"]).library_dir()\n'
         "        )\n"

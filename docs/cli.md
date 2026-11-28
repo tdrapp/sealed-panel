@@ -264,10 +264,11 @@ that failed once the round was stored, and for a run sealed by an earlier releas
 none (that call used to be refused with status 2). The file is computed then: it names the
 release that wrote it and the runs beside the run at that time, and holds the same content as
 a lost one when nothing beside the run changed. It never rewrites an existing file, and refuses
-every other second call. After a loop
-round, also writes `RUN/feedback/after_rN.md`, the findings the author revises from. Nothing is
-written outside the run: before 0.4.0 a sealed panel also wrote learned candidates to the user
-library's inbox; that is now `learning learn`.
+every other second call. After a loop round, also writes `RUN/feedback/after_rN.md`, the
+findings the author revises from, before the round's `result.json`: a write that fails leaves
+the round unaggregated, and the next call aggregates it again. Nothing is written outside the
+run: before 0.4.0 a sealed panel also wrote learned candidates to the user library's inbox; that
+is now `learning learn`.
 
 `aggregate` holds every seat of the round, then the run's lock, for the whole step. In a run
 with a judge command, it first records the attempt of a runner that died as a void (see

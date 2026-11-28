@@ -35,6 +35,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A transcript path is stored resolved. A relative `--transcript` was stored as given and read
   again from the directory `aggregate` ran in: from another directory the scan for unrecorded
   agents found no folder and let a judge kept quiet pass.
+- A loop round's findings file is written before the round's `result.json`. A findings write
+  that failed left the round marked aggregated, with no findings, and refused every retry; the
+  next call now aggregates the round again.
 
 ## [0.5.0] - 2026-11-18
 
