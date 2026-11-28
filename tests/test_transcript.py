@@ -149,6 +149,30 @@ class TestTranscriptRefusals:
             record_reply(h.run, 1, 1, "inside1", "", False, "void", t, void=True)
         assert not list(round_dir(h.run, 1).glob("out_j*.json"))
 
+    def test_a_relative_transcript_is_scanned_from_any_directory(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A relative --transcript was stored as given and read again from the directory of
+        `aggregate`: from another one, the scan found no folder and passed a quiet judge."""
+        h.init()
+        h.brief(1, "cand")
+        rdir = round_dir(h.run, 1)
+        (h.tmp / "launch").mkdir()
+        (h.tmp / "elsewhere").mkdir()
+        monkeypatch.chdir(h.tmp / "launch")
+        for meta in h.keys(1)["judges"]:
+            raw = judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
+            agent = f"rel{meta['judge']}"
+            brief = (rdir / f"brief_j{meta['judge']}.md").read_text()
+            fake_transcript(Path("tasks"), agent, brief)
+            t = Path("tasks") / f"{agent}.output"
+            r = record_reply(h.run, 1, meta["judge"], agent, raw, False, "transcript", t)
+            assert Path(str(r["transcript"])).is_absolute()
+        fake_transcript(Path("tasks"), "hidden", (rdir / "brief_j1.md").read_text())
+        monkeypatch.chdir(h.tmp / "elsewhere")
+        with pytest.raises(EvalError, match="never recorded: j1 hidden"):
+            aggregate_round(h.run, 1, False)
+
 
 class TestCutOffTranscripts:
     def record(self, h: Harness, agent: str, tail: str, middle: str = "") -> dict[str, Any]:

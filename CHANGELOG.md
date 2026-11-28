@@ -32,6 +32,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   recorded, then the scan for unrecorded agents read the briefs and `keys.json`, which hold the
   brief ids, as agents and refused a round whose every judge was recorded. A file in the run is
   no proof either, as the MCP server already holds for a transcript root.
+- A transcript path is stored resolved. A relative `--transcript` was stored as given and read
+  again from the directory `aggregate` ran in: from another directory the scan for unrecorded
+  agents found no folder and let a judge kept quiet pass.
 
 ## [0.5.0] - 2026-11-18
 

@@ -222,11 +222,12 @@ def _read_proof(
     many characters its prompt holds beyond the brief. A prompt without the whole brief is
     refused, except for a void, which only shows the agent never answered. A transcript inside
     the run is refused: the run holds only the files sealed-panel writes, so one there is no
-    proof, and the scan for unrecorded agents would read the round's own files beside it."""
+    proof, and the scan for unrecorded agents would read the round's own files beside it. The
+    path is resolved: the scan reads it again from whatever directory `aggregate` runs in."""
     if transcript is None:
         return None, 0
-    run = rdir.parent.parent
-    if transcript.resolve().is_relative_to(run.resolve()):
+    run, transcript = rdir.parent.parent, transcript.resolve()
+    if transcript.is_relative_to(run.resolve()):
         raise EvalError(
             f"the transcript {transcript} is inside the run {run}: the run holds only the files "
             "sealed-panel writes; record the transcript where the host wrote it"
@@ -321,7 +322,7 @@ def record_attempt(
             "agent_id": agent_id,
             "persona": meta["persona"],
             "source": source,
-            "transcript": str(transcript) if transcript else None,
+            "transcript": str(t.path) if t is not None else None,
             "prompt_extra_chars": extra_chars,
             "unreadable_lines": len(t.unreadable) if t is not None else 0,
         }

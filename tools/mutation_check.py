@@ -1983,8 +1983,13 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
     ),
     "transcript inside the run": (
         REC,
-        "    if transcript.resolve().is_relative_to(run.resolve()):\n",
+        "    if transcript.is_relative_to(run.resolve()):\n",
         "    if False:\n",
+    ),
+    "transcript stored as given": (
+        REC,
+        "    run, transcript = rdir.parent.parent, transcript.resolve()\n",
+        "    run, transcript = rdir.parent.parent, transcript\n",
     ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
