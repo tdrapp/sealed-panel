@@ -25,6 +25,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A paired gain needs `min_valid_judges` judges with verified scores on both versions. One
   judge's difference became the panel's gain when the others' quotes on the previous version
   were not found, and two such rounds could stop the loop as PLATEAU.
+- PLATEAU counts consecutive rounds only. The stop rule dropped the rounds with no paired gain
+  before reading the last two, so gains of 0, none and 0 in rounds 2 to 4 stopped the loop as
+  two low rounds running. A round with no paired gain now ends the streak.
 
 ## [0.5.0] - 2026-11-18
 

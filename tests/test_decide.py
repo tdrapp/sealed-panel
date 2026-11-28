@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Any
 
 import pytest
 
 from conftest import BAD, FLAT, Harness, make_spec
 from sealed_panel import brief as brief_module
 from sealed_panel.cli import main
-from sealed_panel.decide import BLOCKED, SEAL_NEXT
+from sealed_panel.decide import BLOCKED, SEAL_NEXT, decide
 from sealed_panel.errors import EvalError
 from sealed_panel.learning.learn import user_disagreement
 from sealed_panel.measure import record_measurement
@@ -49,6 +50,21 @@ class TestDecide:
         h.full(2, "v2", THREE, THREE)
         h.full(3, "v3", FLAT, THREE)
         assert h.decision()["decision"] == "CONTINUE"
+
+    def test_a_round_without_a_paired_gain_breaks_the_plateau_streak(self) -> None:
+        """Gains 0, none and 0 in rounds 2 to 4 are not two low rounds running: dropping the
+        round with no gain made them one, and the loop stopped early."""
+        top = {"coo": {"dimensions": {"clarity": {"median": 4}, "evidence": {"median": 4}}}}
+
+        def entry(rnd: int, gain: float | None) -> dict[str, Any]:
+            return {"round": rnd, "personas": top, "noise": 0.5, "best_gain": gain}
+
+        rounds = [entry(1, None), entry(2, 0), entry(3, None), entry(4, 0)]
+        spec: Any = make_spec(max_rounds=6)
+        d = decide(spec, {"rubric_sha256": "x", "rounds": rounds})
+        assert d["decision"] == "CONTINUE", d
+        rounds.append(entry(5, 0))
+        assert decide(spec, {"rubric_sha256": "x", "rounds": rounds})["decision"] == "PLATEAU"
 
     def test_cap(self, h: Harness) -> None:
         h.init(max_rounds=2)

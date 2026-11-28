@@ -7,7 +7,7 @@
   "src/sealed_panel/brief.py:write_briefs": 24,
   "src/sealed_panel/cli.py:_rubrics": 13,
   "src/sealed_panel/cli.py:_run": 16,
-  "src/sealed_panel/decide.py:decide": 17,
+  "src/sealed_panel/decide.py:decide": 14,
   "src/sealed_panel/learning/candidates.py:add_candidate": 19,
   "src/sealed_panel/learning/candidates.py:apply_change": 15,
   "src/sealed_panel/learning/candidates.py:plan_promotion": 12,

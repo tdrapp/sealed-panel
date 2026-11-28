@@ -109,8 +109,8 @@ Statistics over a dataset do not apply to one text. Its only repetitions are its
 - **Stop.** CONVERGED when every median is 5 and every instrument passed. PLATEAU when, two
   rounds running, the best paired gain over all dimensions was below the noise. Paired gains are
   medians of integer differences and move in steps of 0.5, so with the noise between its 0.5
-  floor and 1 this means no dimension gained a full point, two rounds running. CAP at
-  `max_rounds`.
+  floor and 1 this means no dimension gained a full point, two rounds running. A round with no
+  paired gain ends the streak: the rounds counted are consecutive. CAP at `max_rounds`.
 - **Blocked by a flag.** Every text placed in a brief is scanned: the candidate, the control,
   the previous version, the round-1 baseline and the known-good, and the flags are kept per
   item. A round whose brief carried a flagged item never converges and never takes a sealed
