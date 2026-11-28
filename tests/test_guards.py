@@ -103,6 +103,25 @@ class TestAggregateGuards:
         with pytest.raises(PanelIncomplete, match="fewer than 2 verified candidate scores"):
             aggregate_round(h.run, 1, False)
 
+    def test_a_paired_gain_needs_enough_verified_pairs(self, h: Harness) -> None:
+        """Two of three judges quoted nothing found on the previous version (two bad quotes in
+        six, within the share): one judge's difference was the panel's paired gain."""
+        h.init()
+        h.full(1, "cand", FLAT)
+        h.brief(2, "v2")
+        for n, meta in enumerate(h.keys(2)["judges"], start=1):
+            scores = {"candidate": FLAT, "control": BAD, "previous": {"clarity": 3, "evidence": 3}}
+            raw = strip_fence(judge_json(meta, h.texts(2, meta), scores))
+            if n > 1:
+                label = next(lbl for lbl, role in meta["key"].items() if role == "previous")
+                for cell in raw["items"][label]["dimensions"].values():
+                    cell["quote"] = "words that are not in the previous version"
+            assert record_reply(h.run, 2, meta["judge"], f"p{n}", json.dumps(raw), False)["ok"]
+        e = aggregate_round(h.run, 2, False)
+        dims = e["personas"]["coo"]["dimensions"]
+        assert all("paired_gain" not in d for d in dims.values()), dims
+        assert e["best_gain"] is None
+
 
 class TestStepGuards:
     def test_round_zero_is_refused(self, h: Harness) -> None:

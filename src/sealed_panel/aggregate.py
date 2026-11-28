@@ -181,7 +181,7 @@ def _dimension_entry(pv: list[Attempt], pid: str, did: str, cfg: Config) -> Dime
         p = r["items"].get("previous", no_item()).get("scores", {}).get(did)
         if c is not None and p is not None:
             gains.append(c - p)
-    if gains:
+    if len(gains) >= cfg.min_valid_judges:  # as many pairs as the median needs scores
         entry["paired_gain"] = statistics.median(gains)
     control = [
         x

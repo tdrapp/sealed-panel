@@ -22,6 +22,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   thresholds read every score, a quote not found included, so that a bad quote never hides a
   score; but with every quote of one item missing, still within the bad-quote share, the
   threshold was read from scores the judge never showed it read the item for.
+- A paired gain needs `min_valid_judges` judges with verified scores on both versions. One
+  judge's difference became the panel's gain when the others' quotes on the previous version
+  were not found, and two such rounds could stop the loop as PLATEAU.
 
 ## [0.5.0] - 2026-11-18
 

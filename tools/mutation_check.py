@@ -1971,6 +1971,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         'if result["ok"] and has_good and not _verified(result, "known_good"):',
         "if False:",
     ),
+    "paired gain from too few pairs": (
+        AGG,
+        "    if len(gains) >= cfg.min_valid_judges:  # as many pairs",
+        "    if gains:  # as many pairs",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",

@@ -103,7 +103,9 @@ Statistics over a dataset do not apply to one text. Its only repetitions are its
   0.5.
 - **Paired gain.** From round 2, every judge also scores the previous version, blind. The gain
   is the median of each judge's own difference, new minus old. Pairwise comparison by the same
-  judge cancels the panel-to-panel noise that makes small absolute deltas unreadable.
+  judge cancels the panel-to-panel noise that makes small absolute deltas unreadable. A
+  dimension with fewer than `min_valid_judges` judges verified on both versions has no paired
+  gain that round: one judge's difference is not the panel's.
 - **Stop.** CONVERGED when every median is 5 and every instrument passed. PLATEAU when, two
   rounds running, the best paired gain over all dimensions was below the noise. Paired gains are
   medians of integer differences and move in steps of 0.5, so with the noise between its 0.5
