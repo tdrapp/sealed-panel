@@ -38,6 +38,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A loop round's findings file is written before the round's `result.json`. A findings write
   that failed left the round marked aggregated, with no findings, and refused every retry; the
   next call now aggregates the round again.
+- `measure` refuses a reading that is not a finite number. `float()` takes `inf`, `-inf` and
+  `nan`: `-inf` passed a maximum, and any of them used up the criterion's one reading.
 
 ## [0.5.0] - 2026-11-18
 

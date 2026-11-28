@@ -237,8 +237,9 @@ sealed-panel measure RUN --round N --id ID --value V [--pass | --fail] [--sealed
 ```
 
 Records one instrument reading for a `measured` criterion of the spec. When the criterion has a
-`max` or `min`, the value must be a number and the threshold decides; `--pass` and `--fail` are
-refused. Without a threshold, one of them is required. Prints `measured ID = V (pass|fail)`.
+`max` or `min`, the value must be a finite number (not `inf` or `nan`) and the threshold
+decides; `--pass` and `--fail` are refused. Without a threshold, one of them is required. Prints
+`measured ID = V (pass|fail)`.
 
 Refused: an unknown id, a round not briefed yet, a round already aggregated, a criterion
 already measured in this round.

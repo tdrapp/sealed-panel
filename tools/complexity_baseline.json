@@ -14,7 +14,7 @@
   "src/sealed_panel/learning/candidates.py:side_by_side": 16,
   "src/sealed_panel/learning/learn.py:_judges_disagree": 15,
   "src/sealed_panel/learning/learn.py:user_disagreement": 14,
-  "src/sealed_panel/measure.py:record_measurement": 18,
+  "src/sealed_panel/measure.py:record_measurement": 17,
   "src/sealed_panel/record.py:record_attempt": 28,
   "src/sealed_panel/record.py:record_from": 12,
   "src/sealed_panel/reply.py:check_output": 23,

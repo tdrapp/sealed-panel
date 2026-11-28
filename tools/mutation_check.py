@@ -1990,6 +1990,7 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         "    run, transcript = rdir.parent.parent, transcript.resolve()\n",
         "    run, transcript = rdir.parent.parent, transcript\n",
     ),
+    "non-finite reading accepted": (MEASURE, "    if not math.isfinite(num):\n", "    if False:\n"),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",
