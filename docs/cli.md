@@ -135,9 +135,9 @@ Refused: a round number below 1, a round already briefed, a text already judged 
 round past `max_rounds`, a loop round after the loop stopped or after a seal, a second sealed
 panel, a sealed panel while a loop round is briefed and not aggregated, a loop round while the
 sealed panel is briefed and not aggregated (the loop and the sealed panel never overlap), a
-control identical to the candidate, a text containing the item tag, a symbolic link on the
-round directory or its parent. A link on a file inside the round is replaced, never written
-through.
+control identical to the candidate, a known-good identical to the control, a text containing the
+item tag, a symbolic link on the round directory or its parent. A link on a file inside the
+round is replaced, never written through.
 
 ## record
 

@@ -1992,6 +1992,11 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
     ),
     "non-finite reading accepted": (MEASURE, "    if not math.isfinite(num):\n", "    if False:\n"),
     "sealed grade cells unlabelled": (REPORT, "    many = len(grade) > 1\n", "    many = False\n"),
+    "known-good identical to the control": (
+        BRIEF,
+        '    if texts.get("known_good") == texts["control"]:\n',
+        "    if False:\n",
+    ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",
         "    return 0 if r.stands else 1\n",

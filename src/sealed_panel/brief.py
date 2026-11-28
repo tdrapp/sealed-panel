@@ -261,6 +261,18 @@ def flags_by_role(roles: list[tuple[str, str]]) -> dict[str, list[str]]:
     return {role: flags for role, flags in found.items() if flags}
 
 
+def _refuse_a_good_like_the_control(roles: list[tuple[str, str]]) -> None:
+    """Refuse a known-good identical to the control, once normalised: a judge must score the
+    control below 2 and the known-good at 4 or more, so no judge scoring consistently could pass
+    the brief, and the run would blame every judge."""
+    texts = {role: normalise(text) for role, text in roles}
+    if texts.get("known_good") == texts["control"]:
+        raise EvalError(
+            "the known-good is identical to the control: no judge could score the control low "
+            "and the known-good high"
+        )
+
+
 def _refuse_a_flagged_seal(
     spec: FrozenSpec, roles: list[tuple[str, str]], cfg: Config, sealed: bool
 ) -> None:
@@ -322,6 +334,7 @@ def write_briefs(
             raise EvalError(
                 f"the {role} text contains an <{ITEM_TAG}> tag: it would break the fence"
             )
+    _refuse_a_good_like_the_control(roles)
     _refuse_a_flagged_seal(spec, roles, cfg, sealed)
     make_dir(rdir)
     for role, text in roles:

@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from conftest import BAD, FLAT, Harness, judge_json, strip_fence
+from sealed_panel.brief import write_briefs
 from sealed_panel.errors import EvalError, PanelIncomplete
 from sealed_panel.measure import record_measurement
 from sealed_panel.record import record_reply
@@ -124,6 +125,16 @@ class TestAggregateGuards:
 
 
 class TestStepGuards:
+    def test_a_known_good_identical_to_the_control_is_refused(self, h: Harness) -> None:
+        """No judge scoring consistently can pass that brief: the control's mean must stay
+        below the known-good's. The run blamed the judges and asked for replacements."""
+        h.init()
+        twin = h.tmp / "twin.md"
+        twin.write_text("  " + h.files["ctrl"].read_text().upper() + "\n")  # equal once normalised
+        with pytest.raises(EvalError, match="known-good is identical to the control"):
+            write_briefs(h.run, 1, h.files["cand"], h.files["ctrl"], twin, False)
+        assert not round_dir(h.run, 1).exists()
+
     def test_round_zero_is_refused(self, h: Harness) -> None:
         h.init()
         with pytest.raises(EvalError, match="rounds start at 1"):
