@@ -8,7 +8,8 @@ from typing import Any
 import pytest
 
 from conftest import BAD, FLAT, Harness, judge_json, strip_fence
-from sealed_panel.errors import EvalError
+from sealed_panel.brief import write_briefs
+from sealed_panel.errors import EvalError, PanelIncomplete
 from sealed_panel.measure import record_measurement
 from sealed_panel.record import record_reply
 from sealed_panel.reply import check_output
@@ -83,23 +84,57 @@ class TestCalibrationBoundaries:
 
 
 class TestAggregateGuards:
-    def test_each_dimension_needs_enough_verified_scores(self, h: Harness) -> None:
+    def test_each_dimension_needs_enough_verified_scores(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Replies recorded before a missing candidate score discarded the judge (0.5.0 and
+        earlier) may lack one: aggregation still counts the verified scores per dimension."""
+        monkeypatch.setattr("sealed_panel.record.require_candidate", lambda *_: None)
         h.init()
         h.brief(1, "cand")
         for n, meta in enumerate(h.keys(1)["judges"], start=1):
             raw = strip_fence(
                 judge_json(meta, h.texts(1, meta), {"candidate": FLAT, "control": BAD})
             )
-            if n > 1:  # one bad quote in four keeps the judge, but voids its evidence score
+            if n > 1:  # one bad quote in four voids its evidence score
                 label = next(lbl for lbl, role in meta["key"].items() if role == "candidate")
                 raw["items"][label]["dimensions"]["evidence"]["quote"] = "words that are not there"
             r = record_reply(h.run, 1, meta["judge"], f"v{n}", json.dumps(raw), False)
             assert r["ok"], r["errors"]
-        with pytest.raises(EvalError, match="fewer than 2 verified candidate scores"):
+        with pytest.raises(PanelIncomplete, match="fewer than 2 verified candidate scores"):
             aggregate_round(h.run, 1, False)
+
+    def test_a_paired_gain_needs_enough_verified_pairs(self, h: Harness) -> None:
+        """Two of three judges quoted nothing found on the previous version (two bad quotes in
+        six, within the share): one judge's difference was the panel's paired gain."""
+        h.init()
+        h.full(1, "cand", FLAT)
+        h.brief(2, "v2")
+        for n, meta in enumerate(h.keys(2)["judges"], start=1):
+            scores = {"candidate": FLAT, "control": BAD, "previous": {"clarity": 3, "evidence": 3}}
+            raw = strip_fence(judge_json(meta, h.texts(2, meta), scores))
+            if n > 1:
+                label = next(lbl for lbl, role in meta["key"].items() if role == "previous")
+                for cell in raw["items"][label]["dimensions"].values():
+                    cell["quote"] = "words that are not in the previous version"
+            assert record_reply(h.run, 2, meta["judge"], f"p{n}", json.dumps(raw), False)["ok"]
+        e = aggregate_round(h.run, 2, False)
+        dims = e["personas"]["coo"]["dimensions"]
+        assert all("paired_gain" not in d for d in dims.values()), dims
+        assert e["best_gain"] is None
 
 
 class TestStepGuards:
+    def test_a_known_good_identical_to_the_control_is_refused(self, h: Harness) -> None:
+        """No judge scoring consistently can pass that brief: the control's mean must stay
+        below the known-good's. The run blamed the judges and asked for replacements."""
+        h.init()
+        twin = h.tmp / "twin.md"
+        twin.write_text("  " + h.files["ctrl"].read_text().upper() + "\n")  # equal once normalised
+        with pytest.raises(EvalError, match="known-good is identical to the control"):
+            write_briefs(h.run, 1, h.files["cand"], h.files["ctrl"], twin, False)
+        assert not round_dir(h.run, 1).exists()
+
     def test_round_zero_is_refused(self, h: Harness) -> None:
         h.init()
         with pytest.raises(EvalError, match="rounds start at 1"):

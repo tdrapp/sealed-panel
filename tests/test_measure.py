@@ -31,6 +31,17 @@ class TestMeasure:
             record_measurement(h.run, 1, "timing", "58", None, False)
         assert load_json(round_dir(h.run, 1) / "measured.json")[0]["value"] == "81"
 
+    @pytest.mark.parametrize("value", ["-inf", "inf", "nan", "-Infinity", "1e999"])
+    def test_a_reading_that_is_not_finite_is_refused(self, h: Harness, value: str) -> None:
+        """float() takes infinities: -inf passed a maximum, and any of them used up the one
+        reading a criterion allows."""
+        h.init(measured=TIMING)
+        h.brief(1, "cand")
+        with pytest.raises(EvalError, match="finite number"):
+            record_measurement(h.run, 1, "timing", value, None, False)
+        assert not (round_dir(h.run, 1) / "measured.json").exists()
+        assert record_measurement(h.run, 1, "timing", "60", None, False)
+
     def test_under_the_threshold_passes(self, h: Harness) -> None:
         h.init(measured=TIMING)
         h.brief(1, "cand")

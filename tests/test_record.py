@@ -174,6 +174,13 @@ class TestCheckOutput:
         out = {"items": {"A": {"dimensions": dims}}}
         assert not check_output(out, {"A": "candidate"}, SOURCE, list("abcde"))["ok"]
 
+    @pytest.mark.parametrize("reasoning", [None, [], {}, 0, "   "])
+    def test_reasoning_must_be_text(self, reasoning: Any) -> None:
+        """str() made JSON null, [] and {} nonblank reasonings: a score without its rationale."""
+        out = {"items": {"A": {"dimensions": {"a": {**cell(), "reasoning": reasoning}}}}}
+        r = check_output(out, {"A": "candidate"}, SOURCE, ["a"])
+        assert not r["ok"] and r["errors"] == ["item A/a: reasoning missing"]
+
     def test_cosmetic_severity_keeps_a_five(self) -> None:
         out = {"items": {"A": {"dimensions": {"a": cell(severity="cosmetic", score=5)}}}}
         r = check_output(out, {"A": "candidate"}, SOURCE, ["a"])
@@ -191,3 +198,47 @@ class TestKnownGood:
         raw["items"][good_label]["dimensions"]["evidence"]["quote"] = "words that are not in it"
         r = record_reply(h.run, 1, meta["judge"], "kg1", json.dumps(raw), False)
         assert not r["ok"], "a 1 on the known-good behind a fake quote still counts"
+
+
+def _with_bad_quote(h: Harness, rnd: int, meta: dict[str, Any], role: str, dim: str) -> str:
+    """A calibrated reply whose quote on one cell of one item is not in that item."""
+    scores = {"candidate": FLAT, "control": BAD, "known_good": {"clarity": 5, "evidence": 5}}
+    raw = strip_fence(judge_json(meta, h.texts(rnd, meta), scores))
+    label = next(lbl for lbl, r in meta["key"].items() if r == role)
+    raw["items"][label]["dimensions"][dim]["quote"] = "words that are not in this item at all"
+    return json.dumps(raw)
+
+
+class TestIncompleteCandidate:
+    def test_a_reply_missing_a_verified_candidate_score_is_replaced(self, ready: Harness) -> None:
+        """Two judges voiding the same candidate dimension left one verified score, and the
+        seats, already valid, refused every replacement: the round could never aggregate."""
+        ready.brief(1, "cand")
+        metas = ready.keys(1)["judges"]
+        for meta in metas[:2]:
+            raw = _with_bad_quote(ready, 1, meta, "candidate", "evidence")
+            r = record_reply(ready.run, 1, meta["judge"], f"inc{meta['judge']}", raw, False)
+            assert not r["ok"], "a reply without a verified candidate score is not valid"
+            assert any("candidate has no verified score" in e for e in r["errors"])
+        ready.answer(1, {"candidate": FLAT, "control": BAD})
+        assert aggregate_round(ready.run, 1, False)["personas"]["coo"]["judges"] == [1, 2, 3]
+
+
+class TestCalibrationEvidence:
+    @pytest.mark.parametrize(
+        ("role", "why"),
+        [("control", "the control has no verified score"), ("known_good", "known-good has no")],
+    )
+    def test_a_calibration_item_needs_a_verified_score(
+        self, ready: Harness, role: str, why: str
+    ) -> None:
+        """Every quote on the control (or the known-good) not found, two in six, stays within
+        the bad-quote share: the threshold was read from scores with no quote behind them."""
+        ready.brief(1, "cand", good=True)
+        meta = ready.keys(1)["judges"][0]
+        raw = json.loads(_with_bad_quote(ready, 1, meta, role, "clarity"))
+        label = next(lbl for lbl, r in meta["key"].items() if r == role)
+        raw["items"][label]["dimensions"]["evidence"]["quote"] = "nor are these words in it"
+        r = record_reply(ready.run, 1, meta["judge"], f"cal-{role}", json.dumps(raw), False)
+        assert not r["ok"], f"a {role} with no verified score calibrates nothing"
+        assert any(why in e for e in r["errors"]), r["errors"]

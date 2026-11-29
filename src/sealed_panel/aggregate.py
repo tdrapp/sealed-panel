@@ -39,11 +39,25 @@ BRIEF_SLACK_S = 60
 Found = list[tuple[int, str]]
 
 
-def _scanned(proofs: set[Path], cfg: Config, since: float) -> list[Path]:
+def _run_own(f: Path, run: Path | None, proofs: set[Path]) -> bool:
+    """Whether a listed file is one of the run's own: under the run directory, and under no
+    folder inside it that a recorded transcript lies in. The briefs and keys.json hold the brief
+    ids, so a format that lists a transcript folder above the run would read them as agents; a
+    transcript folder inside the run (`RUN/transcripts/`) is still scanned."""
+    if run is None or not f.resolve().is_relative_to(run):
+        return False
+    held = [p.resolve().parent for p in proofs]
+    return not any(f.resolve().is_relative_to(d) for d in held if d.is_relative_to(run))
+
+
+def _scanned(proofs: set[Path], cfg: Config, since: float, run: Path | None) -> list[Path]:
     """The transcripts beside the recorded ones that the scan reads, as the run's format lists
-    them, the recorded ones left out; refused past MAX_SIBLINGS, so the scan stays bounded and
-    never stops short."""
-    found = sorted(adapter(cfg).siblings(sorted(proofs), since))
+    them, the recorded ones and the run's own files left out; refused past MAX_SIBLINGS, so the
+    scan stays bounded and never stops short."""
+    real = run.resolve() if run is not None else None
+    found = sorted(
+        f for f in adapter(cfg).siblings(sorted(proofs), since) if not _run_own(f, real, proofs)
+    )
     if len(found) > MAX_SIBLINGS:
         raise EvalError(
             f"{len(found)} transcripts were written beside the recorded ones since this round "
@@ -118,18 +132,23 @@ def _other(f: Path, hits: dict[str, int], cfg: Config) -> tuple[Found, Found]:
 
 
 def unrecorded_agents(
-    keys: RoundKeys, by_judge: dict[int, list[Attempt]], cfg: Config, since: float = 0.0
+    keys: RoundKeys,
+    by_judge: dict[int, list[Attempt]],
+    cfg: Config,
+    since: float = 0.0,
+    run: Path | None = None,
 ) -> tuple[Found, Found]:
     """Sessions (as the run's transcript format lists them, written since `since`) that hold
     one of this round's brief ids and were never recorded: launching several judges and
     keeping the best. Two lists of (judge, agent id). Judges: a brief id in the session's
     prompt, its inputs before its first output. Others: a brief id anywhere else, in any session
     but the top-level one the recorded judges were launched from, which is exempt unless its
-    prompt holds one."""
+    prompt holds one. The files of the run directory `run` are never read as sessions, but in
+    a folder inside it that holds a recorded transcript."""
     nonces = {j["nonce"]: j["judge"] for j in keys["judges"] if j.get("nonce")}
     recorded = {r["agent_id"] for rs in by_judge.values() for r in rs}
     proofs = {Path(p) for rs in by_judge.values() for r in rs if (p := r.get("transcript"))}
-    found = _scanned(proofs, cfg, since)
+    found = _scanned(proofs, cfg, since, run)
     tops = adapter(cfg).roots(sorted(proofs), found)
     judges: Found = []
     others: Found = []
@@ -181,7 +200,7 @@ def _dimension_entry(pv: list[Attempt], pid: str, did: str, cfg: Config) -> Dime
         p = r["items"].get("previous", no_item()).get("scores", {}).get(did)
         if c is not None and p is not None:
             gains.append(c - p)
-    if gains:
+    if len(gains) >= cfg.min_valid_judges:  # as many pairs as the median needs scores
         entry["paired_gain"] = statistics.median(gains)
     control = [
         x
@@ -241,16 +260,22 @@ def _check_complete(
             "fills a seat; brief a fresh replacement on the same brief (stopping after two "
             "replies is a re-roll)"
         )
-    _refuse_unrecorded(keys, by_judge, cfg, (rdir / "keys.json").stat().st_mtime)
+    _refuse_unrecorded(
+        keys, by_judge, cfg, (rdir / "keys.json").stat().st_mtime, rdir.parent.parent
+    )
 
 
 def _refuse_unrecorded(
-    keys: RoundKeys, by_judge: dict[int, list[Attempt]], cfg: Config, briefed_at: float
+    keys: RoundKeys,
+    by_judge: dict[int, list[Attempt]],
+    cfg: Config,
+    briefed_at: float,
+    run: Path,
 ) -> None:
     """Refuse a round some session received a brief of and was never recorded: a judge kept
     quiet (record it), or an agent that handled a brief (judges come from the top-level session
     only)."""
-    judges, others = unrecorded_agents(keys, by_judge, cfg, briefed_at - BRIEF_SLACK_S)
+    judges, others = unrecorded_agents(keys, by_judge, cfg, briefed_at - BRIEF_SLACK_S, run)
     if judges:
         raise EvalError(
             "agents received a brief of this round in their prompt but were never recorded: "

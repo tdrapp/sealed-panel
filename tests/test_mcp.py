@@ -773,7 +773,13 @@ class TestPaths:
             msg = await error(c, "init", run="run/rounds/r1/inner", spec="spec.json")
             assert "inside the run" in msg
             assert (await call(c, "status", run="run"))["decision"] == "CONTINUE"
-            await call(c, "brief", run="run", sealed=True, artefact="cand.md", control="ctrl.md")
+            # The sealed panel is refused only for the pending loop round, never for a folder
+            # a tool made: none was made.
+            msg = await error(
+                c, "brief", run="run", sealed=True, artefact="cand.md", control="ctrl.md"
+            )
+            assert "loop round 1 is briefed and not aggregated" in msg
+        assert not (h.run / "sealed").exists()
         assert not (h.run / "rounds" / "r1" / "result.json").exists()
         assert not (h.run / "x.json").exists()
 

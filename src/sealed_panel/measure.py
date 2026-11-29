@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from .errors import EvalError
 from .run import load_frozen, run_config, writes_run
 from .store import dump_json, load_json, round_dir, under_run_lock
+
+
+def _reading(mid: str, value: str) -> float:
+    """A numeric reading, refused unless it is a finite number: float() takes "inf" and "nan",
+    and an infinity would pass a one-sided threshold."""
+    try:
+        num = float(value)
+    except ValueError as exc:
+        raise EvalError(f"{mid} needs a number, got {value!r}") from exc
+    if not math.isfinite(num):
+        raise EvalError(f"{mid} needs a finite number, got {value!r}")
+    return num
 
 
 @writes_run
@@ -33,10 +46,7 @@ def record_measurement(
     if "max" in m or "min" in m:
         if passed is not None:
             raise EvalError(f"{mid} has a numeric threshold: the script decides pass or fail")
-        try:
-            num = float(value)
-        except ValueError as exc:
-            raise EvalError(f"{mid} needs a number, got {value!r}") from exc
+        num = _reading(mid, value)
         passed = ("max" not in m or num <= m["max"]) and ("min" not in m or num >= m["min"])
     elif passed is None:
         raise EvalError(f"{mid} has no numeric threshold: say whether it passed")

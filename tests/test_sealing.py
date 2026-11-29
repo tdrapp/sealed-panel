@@ -81,6 +81,34 @@ class TestSealing:
         with pytest.raises(EvalError):
             h.brief(2, "v2", sealed=True)
 
+    def test_no_seal_while_a_loop_round_is_pending(self, h: Harness) -> None:
+        """A loop round briefed and not aggregated is absent from the ledger: the one-shot seal
+        passed beside it, and the round could then feed a revision after the grade."""
+        h.init()
+        h.brief(1, "cand")
+        with pytest.raises(EvalError, match="loop round 1 is briefed and not aggregated"):
+            h.brief(1, "v2", sealed=True)
+
+    def test_no_loop_round_while_the_sealed_panel_is_pending(self, h: Harness) -> None:
+        h.init()
+        h.brief(1, "cand", sealed=True)  # briefed, never aggregated
+        with pytest.raises(EvalError, match="sealed round 1 is briefed and not aggregated"):
+            h.brief(1, "v2")
+
+    def test_no_loop_aggregate_once_a_sealed_panel_is_briefed(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A run briefed before the overlap was refused (0.5.0 and earlier) can hold a pending
+        loop round beside its sealed panel: the loop round is never aggregated after it."""
+        h.init()
+        h.play(1, "cand", {"candidate": FLAT, "control": BAD})
+        monkeypatch.setattr("sealed_panel.brief._refuse_overlap", lambda *_: None)
+        h.full(1, "v2", FLAT, sealed=True)
+        assert status(h.run)["decision"] == "SEALED"
+        with pytest.raises(EvalError, match="never feeds a revision"):
+            aggregate_round(h.run, 1, False)
+        assert not (h.run / "feedback").exists()
+
     def test_sealed_panel_needs_its_measurements(self, h: Harness) -> None:
         h.init(measured=[{"id": "timing", "description": "75 s or less", "max": 75}])
         h.brief(1, "cand", sealed=True)

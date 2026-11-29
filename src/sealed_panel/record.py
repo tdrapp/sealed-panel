@@ -18,7 +18,7 @@ from .model import RUNNER, Attempt, Proof, RoundKeys, Seat
 from .reply import check_output, extract_json
 from .rubric import dims_for
 from .run import load_frozen, refuse_older_run, run_config
-from .seat import calibrate, check_seat, check_void_cap, seat_lock
+from .seat import calibrate, check_seat, check_void_cap, require_candidate, seat_lock
 from .settings import Config
 from .store import dump_json, load_json, read_text, round_dir, under_run_lock
 from .text import normalise
@@ -215,14 +215,34 @@ def transcript_refusals(t: Transcript) -> list[str]:
     return errors
 
 
+# The run's own folders: the briefs and keys.json in them hold the brief ids.
+RUN_FILE_FOLDERS = ("rounds", "sealed")
+
+
+def _refuse_among_run_files(transcript: Path, run: Path) -> None:
+    """Refuse a transcript in the run directory itself or under its rounds/ or sealed/: the
+    scan for unrecorded agents reads the folder a recorded transcript lies in, and there it
+    would read the briefs, which hold the brief ids, as agents and refuse the round for good,
+    with the seat already filled."""
+    folder, real = transcript.parent, run.resolve()
+    if folder == real or any(folder.is_relative_to(real / g) for g in RUN_FILE_FOLDERS):
+        raise EvalError(
+            f"the transcript {transcript} lies among the run's own files: store it in "
+            "RUN/transcripts/ or outside the run, where the scan reads no brief"
+        )
+
+
 def _read_proof(
     rdir: Path, judge: int, transcript: Path | None, void: bool, cfg: Config
 ) -> tuple[Transcript | None, int]:
     """The judge's transcript, read by the adapter of the run's transcript format, and how
     many characters its prompt holds beyond the brief. A prompt without the whole brief is
-    refused, except for a void, which only shows the agent never answered."""
+    refused, except for a void, which only shows the agent never answered. The path is
+    resolved: the scan reads it again from whatever directory `aggregate` runs in."""
     if transcript is None:
         return None, 0
+    transcript = transcript.resolve()
+    _refuse_among_run_files(transcript, rdir.parent.parent)
     t = read_transcript(transcript, cfg)
     if void:
         return t, 0
@@ -305,6 +325,7 @@ def record_attempt(
             result = {"ok": False, "errors": [f"unparseable: {reason}"], "items": {}}
     if result["ok"]:
         calibrate(result, meta, spec)
+        require_candidate(result, dim_ids)
     result.update(
         {
             "reply_sha256": digest,
@@ -312,7 +333,7 @@ def record_attempt(
             "agent_id": agent_id,
             "persona": meta["persona"],
             "source": source,
-            "transcript": str(transcript) if transcript else None,
+            "transcript": str(t.path) if t is not None else None,
             "prompt_extra_chars": extra_chars,
             "unreadable_lines": len(t.unreadable) if t is not None else 0,
         }

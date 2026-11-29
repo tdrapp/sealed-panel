@@ -33,6 +33,12 @@ def extract_json(text: str) -> Any:
     return json.loads(text[start : end + 1])
 
 
+def _text(value: Any) -> str:
+    """A reply field that must be text: the value when it is a string, else empty, so JSON null,
+    a list or an object never passes for a written reason through its string form."""
+    return value if isinstance(value, str) else ""
+
+
 def check_output(
     out: Any,
     key: dict[str, str],
@@ -83,7 +89,7 @@ def check_output(
             if sev not in cfg.severities:
                 errors.append(f"item {label}/{did}: severity must be one of {cfg.severities}")
                 continue
-            if not str(d.get("reasoning", "")).strip():
+            if not _text(d.get("reasoning")).strip():
                 errors.append(f"item {label}/{did}: reasoning missing")
                 continue
             raw_scores[did] = s

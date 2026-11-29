@@ -7,6 +7,59 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A reply with no verified candidate score on a dimension (its quote was not found) is
+  rejected: it was valid, and two of them on one dimension left the round short of verified
+  scores with every seat already filled, so no replacement could be recorded and the round could
+  never be aggregated. The judge is replaced on the same brief. It costs: one candidate quote
+  not found now drops the whole judge and uses one of the slot's `max_replacements` (2 by
+  default), where it used to void that one score. A 0.5.0 run already stranded this way stays
+  stranded: its stored replies are still valid, so their seats take no replacement.
+- The loop and the sealed panel never overlap. The ledger holds only aggregated rounds, so a
+  one-shot sealed panel could be briefed while loop round 1 was briefed and not aggregated, a
+  loop round while the sealed panel was, and the loop round could then be aggregated, writing
+  revision findings, after the sealed grade. `brief` now refuses either phase while the other
+  has a round pending, and `aggregate` refuses a loop round once the sealed panel is briefed.
+- A judge with no verified score on the control, or on the known-good, is rejected. Their
+  thresholds read every score, a quote not found included, so that a bad quote never hides a
+  score; but with every quote of one item missing, still within the bad-quote share, the
+  threshold was read from scores the judge never showed it read the item for.
+- A paired gain needs `min_valid_judges` judges with verified scores on both versions. One
+  judge's difference became the panel's gain when the others' quotes on the previous version
+  were not found, and two such rounds could stop the loop as PLATEAU. A 0.5.0 run continued
+  under this version keeps the `best_gain` its aggregated rounds stored, single-pair gains
+  included, and the plateau streak reads them as they are.
+- PLATEAU counts consecutive rounds only. The stop rule dropped the rounds with no paired gain
+  before reading the last two, so gains of 0, none and 0 in rounds 2 to 4 stopped the loop as
+  two low rounds running. A round with no paired gain now ends the streak.
+- The scan for unrecorded agents never reads the run's own files. With transcripts saved next
+  to the run (`--transcript judge.jsonl` from its parent, as the skill shows), the `agent-jsonl`
+  format listed that whole folder, run included, and the briefs and `keys.json`, which hold the
+  brief ids, refused a round whose every judge was recorded. A folder inside the run that holds
+  a recorded transcript is still scanned.
+- `record` refuses a transcript in the run directory itself or under its `rounds/` or
+  `sealed/`. One stored there was recorded valid, then the scan read the briefs beside it as
+  agents and refused the round for good, while the seat, already valid, refused every
+  replacement: the round, or for the sealed panel the run, was lost. `RUN/transcripts/` and any
+  folder outside the run are accepted.
+- A transcript path is stored resolved. A relative `--transcript` was stored as given and read
+  again from the directory `aggregate` ran in: from another directory the scan for unrecorded
+  agents found no folder and let a judge kept quiet pass.
+- A loop round's findings file is written before the round's `result.json`. A findings write
+  that failed left the round marked aggregated, with no findings, and refused every retry; the
+  next call now aggregates the round again.
+- `measure` refuses a reading that is not a finite number. `float()` takes `inf`, `-inf` and
+  `nan`: `-inf` passed a maximum, and any of them used up the criterion's one reading.
+- With several personas, the sealed grade in the report, its baseline moves and the line
+  `grade` prints label each cell `persona/dimension`, as the round table does. Two personas
+  scored on one dimension printed `clarity 5; clarity 4`, with no word on whose grade each was.
+- `brief` refuses a known-good identical to the control once normalised. No judge scoring
+  consistently could pass that brief, and the run blamed the judges and asked for replacements.
+- A reasoning that is not text (`null`, a list, an object, a number) is refused as missing. Its
+  string form is not blank, so the check let a score through without the rationale the brief
+  asks for.
+
 ## [0.5.0] - 2026-11-18
 
 0.5.0 is the hosts release. A judge's transcript is read by the adapter of its format, and two

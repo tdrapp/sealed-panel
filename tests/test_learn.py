@@ -226,7 +226,12 @@ class TestUserDisagreement:
         assert ev["sealed_median"] == 4
         assert ev["run_dir"] == str(h.run.absolute())
 
-    def test_an_unverified_quote_is_labelled(self, h: Harness, private_library: Path) -> None:
+    def test_an_unverified_quote_is_labelled(
+        self, h: Harness, private_library: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A reply recorded before a void candidate score discarded the judge (0.5.0 and
+        earlier) can carry one: its quote is labelled unverified."""
+        monkeypatch.setattr("sealed_panel.record.require_candidate", lambda *_: None)
         h.init()
         h.brief(1, "cand", sealed=True)
         for meta in h.keys(1, True)["judges"]:

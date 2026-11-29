@@ -722,7 +722,13 @@ class TestHostileReplies:
         assert not r["ok"] and r["errors"] == ["unparseable: nested too deeply"]
         assert len(results_by_judge(round_dir(h.run, 1))[1]) == 1
 
-    def test_odd_types_never_break_the_round(self, h: Harness) -> None:
+    def test_odd_types_never_break_the_round(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A reply recorded under 0.5.0 could carry a list as its reasoning (the check read its
+        string form); a run continued under this version still aggregates and renders it.
+        Recording one now rejects the judge (test_reasoning_must_be_text)."""
+        monkeypatch.setattr("sealed_panel.reply._text", lambda v: str(v if v is not None else ""))
         h.init(judges_per_persona=2, max_rounds=1)
         h.brief(1, "cand", sealed=True)
         for meta in h.keys(1, True)["judges"]:

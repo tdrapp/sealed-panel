@@ -133,9 +133,11 @@ panel, the round-1 text rides along as a blind baseline when it differs from the
 
 Refused: a round number below 1, a round already briefed, a text already judged in this run, a
 round past `max_rounds`, a loop round after the loop stopped or after a seal, a second sealed
-panel, a control identical to the candidate, a text containing the item tag, a symbolic link
-on the round directory or its parent. A link on a file inside the round is replaced, never
-written through.
+panel, a sealed panel while a loop round is briefed and not aggregated, a loop round while the
+sealed panel is briefed and not aggregated (the loop and the sealed panel never overlap), a
+control identical to the candidate, a known-good identical to the control, a text containing the
+item tag, a symbolic link on the round directory or its parent. A link on a file inside the
+round is replaced, never written through.
 
 ## record
 
@@ -150,31 +152,36 @@ Validates one judge's reply and stores it as `out_j<J>_<id>_<hash>.json`. Prints
 |---|---|
 | `--judge J` | The judge slot, as numbered in the brief file name. |
 | `--agent-id ID` | The judge context. Must be new in this run. |
-| `--transcript FILE` | A transcript of the judge, read by the adapter of the run's `[transcript] format` ([integrations.md](integrations.md#transcript-formats)); a file it does not recognise is refused. The reply is the message of the judge's last handback call when its format has one and the agent handed back (a malformed one is recorded as rejected), else its last assistant text, else (nothing delivered at all) its last refused handback. A handback the runtime refused (its tool result is an error) was never delivered and is skipped as a reply; for `--void` it still counts as a reply, since the judge answered. The judge's prompt (its inputs before its first output) must contain the whole brief file, normalised with the built-in settings; characters beyond the brief are counted, stored, and reported. When the file carries an agent id, it must equal `--agent-id`. |
+| `--transcript FILE` | A transcript of the judge, read by the adapter of the run's `[transcript] format` ([integrations.md](integrations.md#transcript-formats)); a file it does not recognise is refused. The reply is the message of the judge's last handback call when its format has one and the agent handed back (a malformed one is recorded as rejected), else its last assistant text, else (nothing delivered at all) its last refused handback. A handback the runtime refused (its tool result is an error) was never delivered and is skipped as a reply; for `--void` it still counts as a reply, since the judge answered. The judge's prompt (its inputs before its first output) must contain the whole brief file, normalised with the built-in settings; characters beyond the brief are counted, stored, and reported. When the file carries an agent id, it must equal `--agent-id`. The path is stored resolved, so the scan for unrecorded agents reads the same folder whatever directory `aggregate` runs in. |
 | `--output FILE` | The reply as a file, or `-` for stdin. The report flags rounds with such replies. |
 | `--void` | The agent received the brief but never replied. Needs `--transcript`, which must contain the brief id somewhere (a judge pointed at the brief file counts); a run whose briefs carry no brief id cannot void. Recorded as a void attempt (not valid, source `void`): it clears the block an unrecorded agent puts on the round, but never fills a seat. Every assistant text and every tool call, whichever its name, counts as a reply: when the prompt holds the whole brief and the agent left any of those, the void is refused ("cannot be voided"); when the prompt does not hold the brief, the void is recorded and labelled "voided after replying (brief not verbatim)", and that seat's next reply must come from a transcript holding the pasted brief: `--output` is refused on it. At most 3 voids per slot and round; they do not count toward `max_replacements`. |
 | `--sealed` | Record for the sealed panel. |
 
 A reply is rejected (stored, but not counted) when it is not JSON, misses an item or a
 dimension, has a score that is not an integer from 1 to 5 (`true` included), a severity outside
-the configured list, an empty reasoning, more than a third of quotes not found in the items, a
-control mean above `control_max`, a known-good mean below `good_min`, or, from a transcript, any
-tool call by the judge other than its format's handback tool (a judge gets no tools), a session
-that carries another session's history (a fork), an input that reached the judge after its first
-output, or a transcript whose last non-empty line is not a JSON object (cut off while being
-written: the final reply may be lost, and the text before it is not that reply). So record a
-transcript only after the judge has returned: recording a file still being written stores a
-rejection, and the seat needs a replacement judge. Other unreadable lines are skipped and
-counted in the result as `unreadable_lines`. Scores above the severity cap are lowered to the
-cap. A quote that is not found voids that score. A judge that quoted the same words on every
-dimension of the candidate is noted for the report.
+the configured list, an empty reasoning or one that is not text (`null`, a list, an object, a
+number), more than a third of quotes not found in the items, a control mean above `control_max`,
+a known-good mean below `good_min`, a control or a known-good with no verified score (each needs
+one quote found; its mean reads every score), or, from a transcript, any tool call by the judge
+other than its format's handback tool (a judge gets no tools), a session that carries another
+session's history (a fork), an input that reached the judge after its first output, or a
+transcript whose last non-empty line is not a JSON object (cut off while being written: the
+final reply may be lost, and the text before it is not that reply). So record a transcript only
+after the judge has returned: recording a file still being written stores a rejection, and the
+seat needs a replacement judge. Other unreadable lines are skipped and counted in the result as
+`unreadable_lines`. Scores above the severity cap are lowered to the cap. A quote that is not
+found voids that score, and a void score on the candidate rejects the judge ("the candidate has
+no verified score"): its seat is replaced, never left counting for nothing on that dimension. A
+judge that quoted the same words on every dimension of the candidate is noted for the report.
 
 Refused: a judge slot not in the round's `keys.json`, a round not briefed, an agent id already
 used in the run, a reply already recorded, a judge slot that already has a valid reply, any
 reply or void in a run with a judge command (the runner records those), a slot
 with `max_replacements + 1` attempts, a round already aggregated, a transcript whose prompt
 does not contain the whole brief, `--void` without `--transcript` or on a transcript without
-the brief id.
+the brief id, a transcript in the run directory itself or under its `rounds/` or `sealed/` (the
+scan would read the briefs beside it as agents and refuse the round for good: store it in
+`RUN/transcripts/` or outside the run).
 
 ## judge
 
@@ -231,8 +238,9 @@ sealed-panel measure RUN --round N --id ID --value V [--pass | --fail] [--sealed
 ```
 
 Records one instrument reading for a `measured` criterion of the spec. When the criterion has a
-`max` or `min`, the value must be a number and the threshold decides; `--pass` and `--fail` are
-refused. Without a threshold, one of them is required. Prints `measured ID = V (pass|fail)`.
+`max` or `min`, the value must be a finite number (not `inf` or `nan`) and the threshold
+decides; `--pass` and `--fail` are refused. Without a threshold, one of them is required. Prints
+`measured ID = V (pass|fail)`.
 
 Refused: an unknown id, a round not briefed yet, a round already aggregated, a criterion
 already measured in this round.
@@ -258,22 +266,25 @@ that failed once the round was stored, and for a run sealed by an earlier releas
 none (that call used to be refused with status 2). The file is computed then: it names the
 release that wrote it and the runs beside the run at that time, and holds the same content as
 a lost one when nothing beside the run changed. It never rewrites an existing file, and refuses
-every other second call. After a loop
-round, also writes `RUN/feedback/after_rN.md`, the findings the author revises from. Nothing is
-written outside the run: before 0.4.0 a sealed panel also wrote learned candidates to the user
-library's inbox; that is now `learning learn`.
+every other second call. After a loop round, also writes `RUN/feedback/after_rN.md`, the
+findings the author revises from, before the round's `result.json`: a write that fails leaves
+the round unaggregated, and the next call aggregates it again. Nothing is written outside the
+run: before 0.4.0 a sealed panel also wrote learned candidates to the user library's inbox; that
+is now `learning learn`.
 
 `aggregate` holds every seat of the round, then the run's lock, for the whole step. In a run
 with a judge command, it first records the attempt of a runner that died as a void (see
 `judge`).
 
-Refused: a round already aggregated; a seat held by another call ("seat J is held by another
+Refused: a round already aggregated; a loop round once the run's sealed panel is briefed (a
+sealed panel never feeds a revision); a seat held by another call ("seat J is held by another
 call": a judge running, or a host `record` in progress); a sealed panel with a measured
 criterion not yet measured; a judge slot with no real attempt (a void never fills a seat: brief
 a fresh replacement on the same brief); an agent whose transcript (in a folder a recorded
-transcript came from) holds one of the round's brief ids but was never recorded; fewer than
-`min_valid_judges` valid judges for a persona, or verified scores for a dimension. A transcript
-folder that no longer exists is skipped.
+transcript came from; the run's own files are never read as agents, but in a folder inside the
+run that holds a recorded transcript) holds one of the round's brief ids but was never recorded;
+fewer than `min_valid_judges` valid judges for a persona, or verified scores for a dimension. A
+transcript folder that no longer exists is skipped.
 
 ## status
 
@@ -297,18 +308,18 @@ decision carries `overrides`: the settings that differ from the defaults, and
 sealed-panel report RUN
 ```
 
-Prints the run's report in markdown. A blocked run says `(BLOCKED BY FLAG)` in its title, and
-a blocked sealed grade is preceded by a line saying it does not stand. Then a header with the
-rubric hash, the decision, any `injection_acknowledged` reason, the number
-of judge contexts and the settings that differ from the defaults; the sealed grade per
-dimension with every judge's score, the verdict and the declared judge model (`[judge]
-model_id`, or "not declared"); the round-1 baseline against the sealed
-text, scored by the same sealed panel; the table of rounds with instruments, the informational
-composite, best gain, noise and rejected attempts; the open findings; each rejected judge
-with its reasons, and each void with its label (no reply, or after replying when the brief was
-not verbatim); the repeat-test line when
-the sealed text was also judged in the loop; other runs found beside this one; suspect jumps,
-injection flags, prompt extras, judges who reused one quote, and rounds with pasted replies.
+Prints the run's report in markdown. A blocked run says `(BLOCKED BY FLAG)` in its title, and a
+blocked sealed grade is preceded by a line saying it does not stand. Then a header with the
+rubric hash, the decision, any `injection_acknowledged` reason, the number of judge contexts and
+the settings that differ from the defaults; the sealed grade per dimension (labelled
+`persona/dimension` when the spec has several personas) with every judge's score, the verdict
+and the declared judge model (`[judge] model_id`, or "not declared"); the round-1 baseline
+against the sealed text, scored by the same sealed panel; the table of rounds with instruments,
+the informational composite, best gain, noise and rejected attempts; the open findings; each
+rejected judge with its reasons, and each void with its label (no reply, or after replying when
+the brief was not verbatim); the repeat-test line when the sealed text was also judged in the
+loop; other runs found beside this one; suspect jumps, injection flags, prompt extras, judges
+who reused one quote, and rounds with pasted replies.
 
 ## feedback
 

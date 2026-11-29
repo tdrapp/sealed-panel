@@ -88,7 +88,7 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         "if not isinstance(s, int) or",
     ),
     "unknown severity accepted": (REPLY, "if sev not in cfg.severities:", "if False:"),
-    "empty reasoning accepted": (REPLY, 'if not str(d.get("reasoning", "")).strip():', "if False:"),
+    "empty reasoning accepted": (REPLY, 'if not _text(d.get("reasoning")).strip():', "if False:"),
     "severity cap off": (REPLY, "if s > caps[sev]:", "if False:"),
     "blocking cap 4": (DEFAULTS, "blocking = 3,", "blocking = 4,"),
     "bad-quote share loosened": (DEFAULTS, 'max_bad_share = "1/3"', 'max_bad_share = "1/2"'),
@@ -842,9 +842,8 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
     ),
     "learning called by aggregate": (
         STEPS,
-        "        write_feedback(run, entry)\n    return entry",
-        "        write_feedback(run, entry)\n"
-        "    else:\n"
+        "        write_result(run)\n    return entry",
+        "        write_result(run)\n"
         '        __import__("sealed_panel.learning.learn", fromlist=["x"]).learn_after_seal(\n'
         '            run, __import__("sealed_panel.templates", fromlist=["x"]).library_dir()\n'
         "        )\n"
@@ -1944,6 +1943,70 @@ MUTATIONS: dict[str, tuple[str, str, str]] = {
         STEPS,
         " and not (run / RESULT_FILE).exists():\n",
         ":\n",
+    ),
+    "incomplete candidate kept": (SEAT, "    if missing:\n", "    if False:\n"),
+    "loop and sealed panel overlap": (
+        BRIEF,
+        "    if pending:\n        other = ",
+        "    if False:\n        other = ",
+    ),
+    "overlap checked on the same phase": (
+        BRIEF,
+        "briefed_rounds(run, not sealed)",
+        "briefed_rounds(run, sealed)",
+    ),
+    "loop aggregated after the seal": (
+        STEPS,
+        "    if not sealed and briefed_rounds(run, True):\n",
+        "    if False:\n",
+    ),
+    "control needs no verified score": (
+        SEAT,
+        '    if not _verified(result, "control"):\n',
+        "    if not ctrl:\n",
+    ),
+    "known-good needs no verified score": (
+        SEAT,
+        'if result["ok"] and has_good and not _verified(result, "known_good"):',
+        "if False:",
+    ),
+    "paired gain from too few pairs": (
+        AGG,
+        "    if len(gains) >= cfg.min_valid_judges:  # as many pairs",
+        "    if gains:  # as many pairs",
+    ),
+    "plateau streak skips a round without a gain": (
+        f"{PKG}/decide.py",
+        'streak = [] if r["best_gain"] is None else',
+        'streak = streak if r["best_gain"] is None else',
+    ),
+    "transcript stored as given": (
+        REC,
+        "    transcript = transcript.resolve()\n    _refuse_among_run_files(",
+        "    _refuse_among_run_files(",
+    ),
+    "non-finite reading accepted": (MEASURE, "    if not math.isfinite(num):\n", "    if False:\n"),
+    "sealed grade cells unlabelled": (REPORT, "    many = len(grade) > 1\n", "    many = False\n"),
+    "known-good identical to the control": (
+        BRIEF,
+        '    if texts.get("known_good") == texts["control"]:\n',
+        "    if False:\n",
+    ),
+    "reasoning that is not text accepted": (
+        REPLY,
+        '    return value if isinstance(value, str) else ""\n',
+        "    return str(value)\n",
+    ),
+    "run's own files scanned": (AGG, "if not _run_own(f, real, proofs)", "if f"),
+    "transcript folder inside the run not scanned": (
+        AGG,
+        "    return not any(f.resolve().is_relative_to(d)",
+        "    return True or not any(f.resolve().is_relative_to(d)",
+    ),
+    "transcript among the run files accepted": (
+        REC,
+        "    if folder == real or any(folder.is_relative_to(real / g) for g in RUN_FILE_FOLDERS):\n",
+        "    if False:\n",
     ),
     "grade exits 0 without a grade that stands": (
         f"{PKG}/cli.py",

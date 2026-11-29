@@ -68,6 +68,23 @@ def rounds(run: Path) -> list[RoundResult]:
     return sorted(found, key=lambda r: (bool(r.get("sealed", False)), int(r["round"])))
 
 
+def briefed_rounds(run: Path, sealed: bool) -> dict[int, bool]:
+    """The briefed rounds of the loop, or of the sealed panel, each with whether it is
+    aggregated. The ledger holds only the aggregated ones; a briefed round is one whose
+    keys.json was written.
+
+    Args:
+        run: The run directory.
+        sealed: The sealed panel's rounds, or the loop's.
+    """
+    group = run / ("sealed" if sealed else "rounds")
+    return {
+        int(d.name[1:]): (d / "result.json").is_file()
+        for d in group.glob("r*")
+        if ROUND_DIR.fullmatch(d.name) and (d / "keys.json").is_file()
+    }
+
+
 def view(run: Path) -> LedgerView:
     """The run's ledger, derived: the rubric hash from `rubric.lock` and the aggregated rounds.
     It replaces `ledger.json`, which 0.4.0 no longer writes.

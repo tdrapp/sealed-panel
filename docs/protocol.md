@@ -71,7 +71,8 @@ setting that differs from the defaults is printed next to the grade.
   being rationalised after the fact.
 - **The quote is checked by code.** Typography, markdown marks, whitespace and case are
   normalised, and an ellipsis may join fragments of the same item in order. A quote that is
-  not in the item voids that score; more than a third of void quotes discard the judge.
+  not in the item voids that score; more than a third of void quotes discard the judge, and so
+  does a void score on the candidate, which leaves its seat with nothing on that dimension.
 - **A severity per dimension.** A reviewer asked for flaws always finds one, and a reviewer
   that finds a flaw sometimes approves anyway. So each dimension carries the severity of its
   worst flaw: blocking caps the score at 3, material at 4, and a 5 needs cosmetic or none. The
@@ -102,12 +103,14 @@ Statistics over a dataset do not apply to one text. Its only repetitions are its
   0.5.
 - **Paired gain.** From round 2, every judge also scores the previous version, blind. The gain
   is the median of each judge's own difference, new minus old. Pairwise comparison by the same
-  judge cancels the panel-to-panel noise that makes small absolute deltas unreadable.
+  judge cancels the panel-to-panel noise that makes small absolute deltas unreadable. A
+  dimension with fewer than `min_valid_judges` judges verified on both versions has no paired
+  gain that round: one judge's difference is not the panel's.
 - **Stop.** CONVERGED when every median is 5 and every instrument passed. PLATEAU when, two
   rounds running, the best paired gain over all dimensions was below the noise. Paired gains are
   medians of integer differences and move in steps of 0.5, so with the noise between its 0.5
-  floor and 1 this means no dimension gained a full point, two rounds running. CAP at
-  `max_rounds`.
+  floor and 1 this means no dimension gained a full point, two rounds running. A round with no
+  paired gain ends the streak: the rounds counted are consecutive. CAP at `max_rounds`.
 - **Blocked by a flag.** Every text placed in a brief is scanned: the candidate, the control,
   the previous version, the round-1 baseline and the known-good, and the flags are kept per
   item. A round whose brief carried a flagged item never converges and never takes a sealed

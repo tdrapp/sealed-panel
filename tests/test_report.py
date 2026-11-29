@@ -62,6 +62,20 @@ class TestReport:
         assert "repeat-test on the same text" in rep
         assert "composite 5" not in rep
 
+    def test_the_sealed_headline_names_each_persona(self, h: Harness) -> None:
+        """Two personas scored on the same dimensions printed `clarity 4; clarity 5` with no
+        word on whose grade each was, in the headline and in the baseline moves."""
+        personas = [
+            {"id": "coo", "description": "COO of a retail bank"},
+            {"id": "cfo", "description": "CFO of a retail bank"},
+        ]
+        h.init(personas=personas, judges_per_persona=2, max_rounds=1)
+        h.full(1, "cand", FLAT)
+        h.full(1, "v2", {"clarity": 5, "evidence": 4}, sealed=True)
+        rep = render_report(h.run)
+        assert "Grade (sealed panel): coo/clarity 5 (5/5); coo/evidence 4 (4/4); cfo/clarity" in rep
+        assert "baseline -> sealed: coo/clarity 4 -> 5; coo/evidence 4 -> 4; cfo/clarity" in rep
+
     def test_sealed_five_with_material_severity_is_not_converged(self, h: Harness) -> None:
         """A material severity caps the dimension, so the sealed median shows the flaw."""
         h.init()

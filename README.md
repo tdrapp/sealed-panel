@@ -24,7 +24,7 @@ under optimisation pressure driving the CLI to get a better grade, not a person 
 run's files by hand.
 
 The test suite is checked by mutation: `tools/mutation_check.py` switches off one refusal,
-bound or boundary at a time and requires the suite to fail on each. Of its 437 mutations, 435
+bound or boundary at a time and requires the suite to fail on each. Of its 453 mutations, 451
 are killed; the two that survive are redundant guards, kept as defence in depth, listed in the
 tool with the guard that makes each redundant, and not counted as tested. CI runs it on every
 pull request.
@@ -69,9 +69,9 @@ change stops every command. Settings that guard the protocol have hard bounds, a
 lists every setting that differs from the defaults.
 
 Each score must cite the item verbatim, and the quote is checked by code: a quote that is not in
-the item voids the score, and more than a third of void quotes discard the judge. Each score
-also carries the severity of the worst flaw on that dimension. A blocking flaw caps it at 3, a
-material flaw at 4, so a 5 means no material flaw.
+the item voids the score; more than a third of void quotes, or one on the candidate, discard the
+judge. Each score also carries the severity of the worst flaw on that dimension. A blocking flaw
+caps it at 3, a material flaw at 4, so a 5 means no material flaw.
 
 The loop stops on one of three conditions. CONVERGED: every median is 5 and every instrument
 passed. PLATEAU: two rounds running, the best paired gain was below the noise. Paired gains

@@ -118,6 +118,20 @@ def _baseline_gate(spec: FrozenSpec, loop: list[RoundResult], d: Decision) -> De
     }
 
 
+def gain_streak(loop: list[RoundResult]) -> list[float]:
+    """The best paired gains of the latest loop rounds from round 2 on, back to the last round
+    without one: a plateau is rounds running, so a round with no paired gain ends the streak.
+
+    Args:
+        loop: The aggregated loop rounds, in order.
+    """
+    streak: list[float] = []
+    for r in loop:
+        if r["round"] >= 2:
+            streak = [] if r["best_gain"] is None else [*streak, r["best_gain"]]
+    return streak
+
+
 def decide(spec: FrozenSpec, ledger: LedgerView) -> Decision:
     """The stop rule: what the ledger says comes next.
 
@@ -139,7 +153,7 @@ def decide(spec: FrozenSpec, ledger: LedgerView) -> Decision:
     if all_top(last) and instruments_ok:
         converged: Decision = {"decision": "CONVERGED", "round": last["round"], "next": SEAL_NEXT}
         return _baseline_gate(spec, loop, _gate(spec, last, converged))
-    gains = [r["best_gain"] for r in loop if r["round"] >= 2 and r["best_gain"] is not None]
+    gains = gain_streak(loop)
     if len(gains) >= n and all(g < last["noise"] for g in gains[-n:]):
         plateau: Decision = {
             "decision": "PLATEAU",

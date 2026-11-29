@@ -60,7 +60,7 @@ format = "rollout-jsonl"
 |---|---|---|---|
 | `min_judges_per_persona` | `2` | at least `min_valid_judges` | Lowest `judges_per_persona` a spec may ask for. |
 | `min_max_rounds` | `1` | at least 1 | Lowest `max_rounds` a spec may ask for. |
-| `min_valid_judges` | `2` | at least 2 | Valid judges needed per persona, and verified scores per dimension, to aggregate a round. |
+| `min_valid_judges` | `2` | at least 2 | Valid judges needed per persona, and verified scores per dimension, to aggregate a round; also the verified pairs (a judge's scores on both versions) a dimension needs for a paired gain. |
 | `max_replacements` | `2` | 0 to 5 | Rejected attempts allowed per judge slot and round before the next real attempt is refused. Void attempts do not count: they have their own cap of 3 per slot and round, in code. |
 
 ## `[severity]`

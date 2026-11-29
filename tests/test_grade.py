@@ -285,7 +285,7 @@ class TestEndToEnd:
         ("judge", "why"),
         [
             (["--not-json"], "valid judge(s) in this round"),
-            (["--bad-quote", "clarity"], "verified candidate scores"),
+            (["--bad-quote", "clarity"], "valid judge(s) in this round"),
         ],
         ids=["no JSON", "unverified quotes"],
     )

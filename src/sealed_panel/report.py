@@ -137,8 +137,17 @@ def _blocked_banner(view: ResultFile) -> list[str]:
     ]
 
 
+def _labelled(grade: dict[str, dict[str, ResultCell]]) -> list[tuple[str, ResultCell]]:
+    """The sealed grade's cells, labelled by dimension; with more than one persona, by
+    `persona/dimension` as in the round table, since two personas can share a dimension."""
+    many = len(grade) > 1
+    return [
+        (f"{pid}/{did}" if many else did, e) for pid, p in grade.items() for did, e in p.items()
+    ]
+
+
 def _sealed_headline(view: ResultFile, model: str) -> list[str]:
-    cells = [(did, e) for p in view["grade"].values() for did, e in p.items()]
+    cells = _labelled(view["grade"])
     grade = "; ".join(f"{did} {_cell(e)}" for did, e in cells)
     out = _blocked_banner(view)
     out += [f"**Grade (sealed panel): {grade}. Verdict: {view['verdict']}.** {model}", ""]
@@ -421,7 +430,7 @@ def grade_line(result: GradeResult) -> str:
     """
     if not result.stands:
         return f"{result.decision}: {result.why}"
-    cells = "; ".join(f"{did} {_cell(e)}" for p in result.grade.values() for did, e in p.items())
+    cells = "; ".join(f"{label} {_cell(e)}" for label, e in _labelled(result.grade))
     return f"{result.decision}: {cells}. Verdict: {result.verdict}."
 
 

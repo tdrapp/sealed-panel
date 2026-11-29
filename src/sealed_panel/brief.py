@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .decide import BLOCKED, NEW_RUN, STOP_DECISIONS, decide
 from .errors import EvalError
+from .ledger import briefed_rounds
 from .ledger import view as ledger_view
 from .model import INJECTION_ACK, Decision, Dimension, FrozenSpec, LedgerView, Persona, Seat
 from .rubric import dims_for, rubric_hash
@@ -235,6 +236,20 @@ def _check_loop(rnd: int, spec: FrozenSpec, ledger: LedgerView, cand: str, cfg: 
         raise EvalError("the loop has stopped: seal instead of briefing a new round")
 
 
+def _refuse_overlap(run: Path, sealed: bool) -> None:
+    """Refuse a sealed panel while a loop round is briefed and not aggregated, and a loop round
+    while the sealed panel is: the ledger holds only aggregated rounds, so neither check above
+    sees the other phase's pending round, and a loop round aggregated after the sealed panel
+    would feed a revision."""
+    pending = sorted(r for r, done in briefed_rounds(run, not sealed).items() if not done)
+    if pending:
+        other = "loop" if sealed else "sealed"
+        raise EvalError(
+            f"{other} round {pending[0]} is briefed and not aggregated: the loop and the sealed "
+            f"panel never overlap; aggregate it first"
+        )
+
+
 def flags_by_role(roles: list[tuple[str, str]]) -> dict[str, list[str]]:
     """The injection patterns each text placed in the brief matches, by role (only the roles
     with a match).
@@ -244,6 +259,18 @@ def flags_by_role(roles: list[tuple[str, str]]) -> dict[str, list[str]]:
     """
     found = {role: injection_flags(text) for role, text in roles}
     return {role: flags for role, flags in found.items() if flags}
+
+
+def _refuse_a_good_like_the_control(roles: list[tuple[str, str]]) -> None:
+    """Refuse a known-good identical to the control, once normalised: a judge must score the
+    control below 2 and the known-good at 4 or more, so no judge scoring consistently could pass
+    the brief, and the run would blame every judge."""
+    texts = {role: normalise(text) for role, text in roles}
+    if texts.get("known_good") == texts["control"]:
+        raise EvalError(
+            "the known-good is identical to the control: no judge could score the control low "
+            "and the known-good high"
+        )
 
 
 def _refuse_a_flagged_seal(
@@ -285,6 +312,7 @@ def write_briefs(
         _check_sealed(run, rnd, spec, ledger)
     else:
         _check_loop(rnd, spec, ledger, cand, cfg)
+    _refuse_overlap(run, sealed)
     rdir = round_dir(run, rnd, sealed)
     if rdir.exists() and any(rdir.glob("brief_*.md")):
         raise EvalError(f"{rdir} already has briefs; a round is briefed once")
@@ -306,6 +334,7 @@ def write_briefs(
             raise EvalError(
                 f"the {role} text contains an <{ITEM_TAG}> tag: it would break the fence"
             )
+    _refuse_a_good_like_the_control(roles)
     _refuse_a_flagged_seal(spec, roles, cfg, sealed)
     make_dir(rdir)
     for role, text in roles:

@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from conftest import BAD, FLAT, Harness, judge_json, make_spec, strip_fence
-from sealed_panel import cli
+from sealed_panel import cli, steps
 from sealed_panel.errors import EvalError
 from sealed_panel.model import RESULT_FILE, RESULT_SCHEMA_VERSION, SCHEMA_VERSION, ResultFile
 from sealed_panel.record import record_reply
@@ -443,6 +443,25 @@ class TestAMissingFile:
             f"sealed round 1 was already aggregated; wrote its missing {path}\n"
         )
         assert path.read_bytes() == before
+
+    def test_a_failed_feedback_write_leaves_a_loop_round_a_retry_completes(
+        self, h: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The round's result was stored before the author's findings: a findings write that
+        failed left a round marked aggregated, which refused the retry, with no findings."""
+        h.init()
+        h.play(1, "cand", {"candidate": FLAT, "control": BAD})
+        real = steps.write_feedback
+
+        def full_disk(*_: Any) -> Path:
+            raise OSError(28, "No space left on device")
+
+        monkeypatch.setattr(steps, "write_feedback", full_disk)
+        with pytest.raises(OSError):
+            aggregate_round(h.run, 1, False)
+        monkeypatch.setattr(steps, "write_feedback", real)
+        entry = aggregate_round(h.run, 1, False)
+        assert (h.run / "feedback" / "after_r1.md").is_file() and entry["round"] == 1
 
     def test_a_run_sealed_by_0_4_0_gets_its_file(
         self, h: Harness, capsys: pytest.CaptureFixture[str]

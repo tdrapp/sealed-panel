@@ -17,10 +17,17 @@ from .store import locked
 MAX_VOIDS = 3
 
 
+def _verified(result: Attempt, role: str) -> bool:
+    """Whether the judge's item of this role holds at least one score whose quote was found."""
+    return bool(result["items"].get(role, no_item()).get("scores"))
+
+
 def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
-    """Discard a judge whose control is too high or whose known-good is too low."""
+    """Discard a judge whose control is too high or whose known-good is too low, or that has no
+    verified score on either: the thresholds read the raw scores, so that a quote not found never
+    hides a score, but only from an item the judge was shown to have read."""
     ctrl = result["items"].get("control", no_item()).get("raw_scores", {})
-    if not ctrl:
+    if not _verified(result, "control"):
         result["ok"] = False
         result["errors"].append("the control has no verified score")
     else:
@@ -34,6 +41,9 @@ def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
             )
     good = result["items"].get("known_good", no_item()).get("raw_scores", {})
     has_good = "known_good" in meta["key"].values()
+    if result["ok"] and has_good and not _verified(result, "known_good"):
+        result["ok"] = False
+        result["errors"].append("the known-good has no verified score: its quotes were not found")
     if (
         result["ok"]
         and has_good
@@ -43,6 +53,25 @@ def calibrate(result: Attempt, meta: Seat, spec: FrozenSpec) -> None:
         result["errors"].append(
             f"known-good scored below {spec['good_min']}: this judge is too harsh or the "
             "rubric does not fit; brief a replacement"
+        )
+
+
+def require_candidate(result: Attempt, dim_ids: list[str]) -> None:
+    """Discard a judge with no verified candidate score on a dimension: a seat it filled would
+    count for nothing there, and two such seats on one dimension leave the panel short with no
+    seat left to replace.
+
+    Args:
+        result: The judge's checked reply.
+        dim_ids: The dimensions its persona is scored on.
+    """
+    scores = result["items"].get("candidate", no_item()).get("scores", {})
+    missing = [did for did in dim_ids if did not in scores]
+    if missing:
+        result["ok"] = False
+        result["errors"].append(
+            f"the candidate has no verified score on {', '.join(missing)}: its quote was not "
+            "found; brief a replacement on the same brief file"
         )
 
 
